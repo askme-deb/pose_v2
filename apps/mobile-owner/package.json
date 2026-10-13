@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
-    "dev": "expo start",
+    "dev": "node init && expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "build": "expo export",
+    "build": "node init && expo export",
     "lint": "eslint . --ext ts,tsx",
     "clean": "rm -rf .expo dist node_modules .turbo"
   },

@@ -7,10 +7,10 @@
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
-    "dev": "concurrently -k \"vite --port 5175\" \"wait-on tcp:5175 && electron .\"",
-    "build": "tsc -b && vite build",
-    "build:electron": "npm run build && electron-builder",
-    "build:win": "npm run build && electron-builder --win",
+    "dev": "node init && concurrently -k \"vite --port 5175\" \"wait-on tcp:5175 && electron .\"",
+    "build": "node init && tsc -b && vite build",
+    "build:electron": "node init && npm run build && electron-builder",
+    "build:win": "node init && npm run build && electron-builder --win",
     "lint": "eslint . --ext ts,tsx",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "clean": "rm -rf dist release node_modules .turbo",
@@ -54,11 +54,26 @@
     "appId": "com.pospe.desktoppos",
     "productName": "PosPe Desktop POS",
     "electronVersion": "33.4.11",
-    "files": ["dist/**/*", "electron/**/*"],
-    "directories": { "output": "release", "buildResources": "build-resources" },
-    "asarUnpack": ["**/node_modules/better-sqlite3/**"],
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build-resources"
+    },
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build-resources/icon.ico",
       "artifactName": "PosPe-Desktop-POS-Setup-${version}.${ext}"
     },
