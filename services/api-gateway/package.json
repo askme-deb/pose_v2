@@ -5,9 +5,9 @@
   "description": "Routes and rate-limits requests to all downstream microservices",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "tsc -b",
-    "start": "node dist/index.js",
+    "dev": "node init && tsx watch src/index.ts",
+    "build": "node init && tsc -b",
+    "start": "node init && node dist/index.js",
     "lint": "eslint . --ext ts",
     "test": "echo \"no tests yet\" && exit 0",
     "clean": "rm -rf dist node_modules .turbo"

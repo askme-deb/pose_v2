@@ -3,8 +3,6 @@ dist/
 dev-dist/
 build/
 .turbo/
-.env
-.env.local
 k8s/secret.yaml
 *.log
 .DS_Store
@@ -14,8 +12,8 @@ coverage/
 out/
 *.sqlite
 *.sqlite3
-.vscode/*
 !.vscode/extensions.json
 release/
 *.tsbuildinfo
 uploads/
+config.bat
