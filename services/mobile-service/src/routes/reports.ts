@@ -12,6 +12,8 @@ const REPORTS = [
   { id: 2, name: 'Payment Mode Report' },
   { id: 3, name: 'Product Sales Report' },
   { id: 4, name: 'Stock Report' },
+  { id: 5, name: 'Purchase Report' },
+  { id: 6, name: 'Expiry Product Report' },
 ];
 const FILTERS = new Set(['today', 'yesterday', '15days', 'monthly', 'quarterly', 'custom']);
 const FILTER_TO_KEY: Record<string, string> = { today: 'TD', yesterday: 'YD', '15days': '15D', monthly: '1M', quarterly: '3M', custom: 'Custom' };
@@ -87,7 +89,34 @@ publicRouter.get('/report-download/:token', async (req, res) => {
   if (!store) return res.status(404).json({ status: false, message: 'Branch not found' });
 
   let rows: unknown[][];
-  if (p.r === 4) {
+  if (p.r === 5) {
+    const orders = await prisma.purchaseOrder.findMany({
+      where: { tenantId: p.t, createdAt: { gte: range.from, lte: range.to } },
+      include: { supplier: true, items: { include: { product: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    rows = [
+      ['PO no', 'Date', 'Supplier', 'Product', 'Quantity', 'Received', 'Unit cost', 'Amount', 'Order status', 'Payment'],
+      ...orders.flatMap((o) =>
+        o.items.map((it) => [o.poNumber, ddmmyyyyHhmm(o.createdAt), o.supplier.name, it.optionName ? `${it.product.name} (${it.optionName})` : it.product.name, it.qty, it.receivedQty, num(it.unitPrice), round2(it.qty * num(it.unitPrice)), o.orderStatus, o.paymentStatus]),
+      ),
+    ];
+  } else if (p.r === 6) {
+    // Expiry looks ahead: "15 days" is what expires in the next 15 days.
+    // Yesterday and a custom range are taken as given.
+    const today = rangeFor('TD').from;
+    const window = p.f === 'custom' || p.f === 'yesterday' ? range : { from: today, to: new Date(today.getTime() + (range.to.getTime() - range.from.getTime())) };
+    const batches = await prisma.productBatch.findMany({
+      where: { tenantId: p.t, quantity: { gt: 0 }, expiryDate: { gte: window.from, lte: window.to } },
+      include: { product: true },
+      orderBy: { expiryDate: 'asc' },
+    });
+    const DAY = 24 * 60 * 60 * 1000;
+    rows = [
+      ['Product', 'SKU', 'Batch', 'Quantity', 'Expiry date', 'Days left', 'Cost value'],
+      ...batches.map((b) => [b.product.name, b.product.sku, b.batchNumber, b.quantity, b.expiryDate ? ymd(b.expiryDate) : '', b.expiryDate ? Math.floor((b.expiryDate.getTime() - today.getTime()) / DAY) : '', round2(num(b.costPrice) * b.quantity)]),
+    ];
+  } else if (p.r === 4) {
     const products = await prisma.product.findMany({ where: { tenantId: p.t }, orderBy: { name: 'asc' } });
     rows = [['Product', 'SKU', 'Stock', 'Minimum', 'Price', 'Stock value'], ...products.map((x) => [x.name, x.sku, x.stockQty, x.minThreshold, num(x.price), round2(num(x.costPrice) * x.stockQty)])];
   } else {

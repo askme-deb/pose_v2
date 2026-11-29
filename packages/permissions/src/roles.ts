@@ -18,7 +18,9 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   tenant_owner: ['*'],
   branch_admin: ['store:manage', 'user:manage', 'report:view', 'billing:price_override', 'billing:refund'],
   store_manager: ['inventory:manage', 'sales:manage', 'report:view', 'billing:price_override', 'billing:refund'],
-  cashier: ['billing:create', 'billing:view', 'billing:price_override'],
+  // report:view also lifts the frontline limits (isFrontline): the mobile POS
+  // gives cashiers the store's reports, transactions and stock-in.
+  cashier: ['billing:create', 'billing:view', 'billing:price_override', 'report:view', 'purchase:manage'],
   accountant: ['report:view', 'payment:manage'],
   inventory_manager: ['inventory:manage', 'purchase:manage'],
   sales_executive: ['sales:manage', 'customer:manage'],

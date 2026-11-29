@@ -34,8 +34,9 @@ export const DEFAULT_ROLE_DEFS = [
     accessScope: 'POS Counter Only',
     colorTheme: 'indigo',
     isSystem: false,
-    description: 'Front-desk barcode scanning, cart management, customer selection, cash/UPI receipt generation, and hold bill recalls.',
-    permissions: rbacPerms([true, true, true, false, false, false], [true, false, false, false, false, false], [false, false, false, false, false, false], [true, true, false, false, false, false]),
+    description: 'Front-desk barcode scanning, cart management, customer selection, cash/UPI receipt generation, hold bill recalls, stock-in purchases and store reports.',
+    // inventory.create = purchase:manage (stock-in), finance.view = report:view (mobile POS reports).
+    permissions: rbacPerms([true, true, true, false, false, false], [true, true, false, false, false, false], [true, false, false, false, false, false], [true, true, false, false, false, false]),
   },
   {
     code: 'ROLE_INVENTORY_LEAD',

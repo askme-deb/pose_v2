@@ -17,7 +17,7 @@ const MOBILE_ROUTES = [
   'get-branch', 'seats', 'create-razorpay-order', 'place-order', 'complete-order', 'place-draft-order',
   'draft-order-details', 'order-history', 'draft-order-history', 'order-details', 'dashboard',
   'get-date-wise-total-payment', 'get-transaction-details', 'get-order-by-order-id',
-  'get-sellers', 'purchase-store', 'get-report-list', 'get-report-excel-link', 'get-login-logs', 'report-download',
+  'get-sellers', 'purchase-store', 'get-report-list', 'get-report-excel-link', 'get-login-logs', 'report-download', 'support-request',
 ];
 const MOBILE_PATTERN = new RegExp(`^/api/(${MOBILE_ROUTES.join('|')})(/|$)`);
 // login issues the token; a report download link carries its own signed proof

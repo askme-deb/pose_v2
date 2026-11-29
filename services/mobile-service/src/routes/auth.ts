@@ -228,5 +228,31 @@ router.get('/get-login-logs', async (req, res) => {
   });
 });
 
+const supportInput = z.object({
+  reason: z.string().trim().min(1).max(200),
+  description: z.string().trim().min(1).max(4000),
+});
+
+// Support requests land in the business's audit log (web portal and the
+// owner section's Audit log), tagged so they're easy to find.
+router.post('/support-request', async (req, res) => {
+  const body = supportInput.parse(req.body);
+  const { tenantId, storeId, userId } = await ctxOf(req);
+  const [user, store] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
+    prisma.store.findUnique({ where: { id: storeId }, select: { name: true } }),
+  ]);
+  const log = await prisma.auditLog.create({
+    data: {
+      tenantId,
+      actor: user?.email ?? user?.name ?? userId,
+      eventType: 'SUPPORT_REQUEST',
+      details: `${body.reason} — ${body.description} (from ${user?.name ?? 'staff'} at ${store?.name ?? 'branch'})`,
+      ipAddress: req.ip ?? null,
+    },
+  });
+  res.status(201).json({ status: true, message: 'Support request sent', id: log.id });
+});
+
 export default router;
 export { requireAuth };
