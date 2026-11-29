@@ -67,7 +67,7 @@ export default function SuperAdminCodesPage() {
             )}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Password-reset, sign-up and invite codes that couldn't be emailed. Give the code to the person it was sent
+            Password-reset, sign-up and invite codes that couldn&apos;t be emailed. Give the code to the person it was sent
             to. Newest first; refreshes every 5 seconds. Cleared when the notification service restarts.
           </p>
         </div>
@@ -82,13 +82,13 @@ export default function SuperAdminCodesPage() {
         <div className="glass-card p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
           <MailCheck className="w-8 h-8 text-emerald-600 mx-auto" />
           <p className="font-bold text-slate-900 dark:text-white">Codes are being emailed</p>
-          <p className="text-sm text-slate-500">A mail server is set up, so codes go to the user's inbox and aren't shown here.</p>
+          <p className="text-sm text-slate-500">A mail server is set up, so codes go to the user&apos;s inbox and aren&apos;t shown here.</p>
         </div>
       ) : data && data.codes.length === 0 ? (
         <div className="glass-card p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
           <KeyRound className="w-8 h-8 text-slate-400 mx-auto" />
           <p className="font-bold text-slate-900 dark:text-white">No codes yet</p>
-          <p className="text-sm text-slate-500">Use "Forgot password", sign up, or invite a user, and the code will appear here.</p>
+          <p className="text-sm text-slate-500">Use &ldquo;Forgot password&rdquo;, sign up, or invite a user, and the code will appear here.</p>
         </div>
       ) : (
         <div className="grid gap-3">

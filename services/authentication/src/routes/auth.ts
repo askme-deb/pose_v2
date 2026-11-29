@@ -95,6 +95,31 @@ function rejectIfBlocked(user: UserWithRelations, res: Response): Response | nul
   return null;
 }
 
+const deviceHeader = (req: Request, name: string) => {
+  const v = req.header(name)?.trim();
+  return v ? v.slice(0, 80) : null;
+};
+
+/**
+ * One row per sign-in for the mobile app's User Report (and the web's
+ * login history). The app names its device in x-device-model / -type.
+ * Never blocks a sign-in.
+ */
+async function recordLoginLog(req: Request, user: { id: string; tenantId: string }, storeId: string | null | undefined) {
+  await prisma.loginLog
+    .create({
+      data: {
+        tenantId: user.tenantId,
+        userId: user.id,
+        storeId: storeId ?? null,
+        model: deviceHeader(req, 'x-device-model'),
+        deviceType: deviceHeader(req, 'x-device-type') ?? 'WEB',
+        deviceSerial: deviceHeader(req, 'x-device-serial'),
+      },
+    })
+    .catch(() => undefined);
+}
+
 async function completeLogin(req: Request, res: Response, user: UserWithRelations, via: string) {
   const tokens = issueTokens(user);
   if (!tokens) return res.status(500).json({ error: 'Server auth configuration is missing JWT secrets' });
@@ -103,6 +128,7 @@ async function completeLogin(req: Request, res: Response, user: UserWithRelation
     where: { id: user.id },
     data: { lastActivityAt: new Date(), failedLoginAttempts: 0, lockedUntil: null },
   });
+  await recordLoginLog(req, user, user.storeId);
   await logAudit(user.tenantId, user.name, 'LOGIN_SUCCESS', `${user.name} authenticated successfully${via}`, 'LOW', req.ip);
   return res.json({ ...tokens, user: await serializeUser(user) });
 }
@@ -234,6 +260,7 @@ router.post('/login/pin', async (req, res) => {
   if (!tokens) return res.status(500).json({ error: 'Server auth configuration is missing JWT secrets' });
 
   await prisma.user.update({ where: { id: matched.id }, data: { lastActivityAt: new Date() } });
+  await recordLoginLog(req, matched, store.id);
   await logAudit(matched.tenantId, matched.name, 'LOGIN_SUCCESS', `${matched.name} authenticated via terminal PIN at ${store.name}`, 'LOW', req.ip);
 
   res.json({
@@ -274,6 +301,7 @@ router.post('/login/email-pin', async (req, res) => {
   if (!tokens) return res.status(500).json({ error: 'Server auth configuration is missing JWT secrets' });
 
   await prisma.user.update({ where: { id: user.id }, data: { lastActivityAt: new Date(), failedLoginAttempts: 0, lockedUntil: null } });
+  await recordLoginLog(req, user, store.id);
   await logAudit(user.tenantId, user.name, 'LOGIN_SUCCESS', `${user.name} authenticated with email + PIN at ${store.name}`, 'LOW', req.ip);
 
   res.json({
@@ -335,6 +363,15 @@ router.post('/logout', requireAuth, async (req, res) => {
   } else {
     user = await prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
   }
+  // Close the open sign-in: this device's when it says which, else all of them.
+  const model = deviceHeader(req, 'x-device-model');
+  const open = await prisma.loginLog.findFirst({
+    where: { userId, logoutAt: null, ...(single && model ? { model } : {}) },
+    orderBy: { loginAt: 'desc' },
+    select: { id: true },
+  });
+  if (single && open) await prisma.loginLog.update({ where: { id: open.id }, data: { logoutAt: new Date() } }).catch(() => undefined);
+  else if (!single) await prisma.loginLog.updateMany({ where: { userId, logoutAt: null }, data: { logoutAt: new Date() } }).catch(() => undefined);
   await logAudit(user.tenantId, user.name, 'LOGOUT', `${user.name} signed out${single ? '' : ' of every device'}`, 'LOW', req.ip);
   res.status(204).end();
 });
