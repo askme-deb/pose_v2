@@ -13,6 +13,8 @@ const heldItemInput = z.object({
   // Manual price override, same rule as sales-service checkout: only
   // honored for callers holding billing:price_override.
   unitPrice: z.number().nonnegative().optional(),
+  // A size/variation of the product (product_options), priced and named from it.
+  optionId: z.string().min(1).optional(),
 });
 
 const holdInvoiceInput = z.object({
@@ -75,17 +77,24 @@ router.post('/invoices/hold', requirePermission('billing:create'), async (req, r
     return res.status(404).json({ error: 'One or more products not found' });
   }
   const productById = new Map(products.map((p) => [p.id, p]));
+  const optionIds = [...new Set(items.map((i) => i.optionId).filter((id): id is string => Boolean(id)))];
+  const options = optionIds.length ? await prisma.productOption.findMany({ where: { id: { in: optionIds }, tenantId } }) : [];
+  const optionById = new Map(options.map((o) => [o.id, o]));
+  if (items.some((i) => i.optionId && optionById.get(i.optionId)?.productId !== i.productId)) {
+    return res.status(404).json({ error: 'One or more product sizes not found' });
+  }
 
   // Same pricing as sales-service's checkout, so the held total is exactly
   // what the customer will be charged when the bill is completed.
   const totals = computeInvoiceTotals(
-    items.map(({ productId, quantity, unitPrice }) => {
+    items.map(({ productId, optionId, quantity, unitPrice }) => {
       const product = productById.get(productId)!;
-      return { productId, quantity, price: unitPrice ?? Number(product.price), gstRate: Number(product.gstRate) };
+      const option = optionId ? optionById.get(optionId) : undefined;
+      return { productId, optionId: option?.id, optionName: option?.name, quantity, price: unitPrice ?? Number((option ?? product).price), gstRate: Number(product.gstRate) };
     }),
     effectiveDiscountPercent,
   );
-  const lineItems = totals.lines.map(({ productId, quantity, price, gstRate, total }) => ({ productId, quantity, price, gstRate, total }));
+  const lineItems = totals.lines.map(({ productId, optionId, optionName, quantity, price, gstRate, total }) => ({ productId, optionId, optionName, quantity, price, gstRate, total }));
   const { subtotal, discountTotal, taxTotal, total } = totals;
 
   const held = await prisma.invoice.create({
@@ -150,6 +159,12 @@ router.post('/invoices/:id/recall', requirePermission('billing:create'), async (
   // real invoice the frontend creates next through sales-service's checkout.
   await prisma.invoice.update({ where: { id: held.id }, data: { status: 'CANCELLED' } });
 
+  // Current price of each held size, so a recalled line isn't mistaken for a price override.
+  const heldOptionIds = held.items.map((i) => i.optionId).filter((v): v is string => Boolean(v));
+  const optionPrice = new Map(
+    (heldOptionIds.length ? await prisma.productOption.findMany({ where: { id: { in: heldOptionIds }, tenantId }, select: { id: true, price: true } }) : []).map((o) => [o.id, Number(o.price)]),
+  );
+
   res.json({
     customerId: held.customerId,
     customerName: held.customerName,
@@ -159,9 +174,11 @@ router.post('/invoices/:id/recall', requirePermission('billing:create'), async (
     seatNo: held.seatNo,
     items: held.items.map((item) => ({
       productId: item.productId,
+      optionId: item.optionId,
+      optionName: item.optionName,
       name: item.product.name,
       price: Number(item.price),
-      catalogPrice: Number(item.product.price),
+      catalogPrice: (item.optionId ? optionPrice.get(item.optionId) : undefined) ?? Number(item.product.price),
       gstRate: Number(item.gstRate),
       quantity: item.quantity,
     })),
