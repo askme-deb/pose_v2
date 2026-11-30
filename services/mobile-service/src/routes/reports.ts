@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { requirePermission, HttpError } from '@pospe/permissions';
+import { requireAnyPermission, isFrontline, HttpError } from '@pospe/permissions';
 import { prisma, ctxOf } from '../lib/prisma';
 import { ddmmyyyyHhmm, num, rangeFor, round2, titleCaseMethod, ymd } from '../lib/util';
 
@@ -15,6 +15,11 @@ const REPORTS = [
   { id: 5, name: 'Purchase Report' },
   { id: 6, name: 'Expiry Product Report' },
 ];
+// A cashier (frontline) downloads only these, and only their own bills:
+// stock, purchase and expiry describe the store, not anyone's sales.
+const OWN_SALES_REPORTS = new Set([1, 2, 3]);
+// Managers (report:view) get every report; counter staff (billing:create) their own sales.
+const canDownload = requireAnyPermission('report:view', 'billing:create');
 const FILTERS = new Set(['today', 'yesterday', '15days', 'monthly', 'quarterly', 'custom']);
 const FILTER_TO_KEY: Record<string, string> = { today: 'TD', yesterday: 'YD', '15days': '15D', monthly: '1M', quarterly: '3M', custom: 'Custom' };
 const LINK_TTL_MS = 15 * 60 * 1000;
@@ -27,6 +32,7 @@ interface LinkPayload {
   a?: string; // custom start
   b?: string; // custom end
   e: number; // expiry (ms)
+  u?: string; // only this user's bills (a cashier's own sales)
 }
 
 // The app downloads the link with a bare GET and no Authorization header
@@ -50,15 +56,18 @@ function readToken(token: string): LinkPayload | null {
   }
 }
 
-router.get('/get-report-list', requirePermission('report:view'), (_req, res) => {
-  res.json({ data: { reports_list: REPORTS } });
+router.get('/get-report-list', canDownload, (req, res) => {
+  const own = isFrontline(req.authUser);
+  res.json({ data: { reports_list: own ? REPORTS.filter((r) => OWN_SALES_REPORTS.has(r.id)) : REPORTS } });
 });
 
-router.get('/get-report-excel-link', requirePermission('report:view'), async (req, res) => {
+router.get('/get-report-excel-link', canDownload, async (req, res) => {
   const ctx = await ctxOf(req);
   const id = Number(req.query.id);
   const filter = typeof req.query.filter === 'string' ? req.query.filter : 'today';
   if (!REPORTS.some((r) => r.id === id)) throw new HttpError(400, 'Unknown report');
+  const own = isFrontline(req.authUser);
+  if (own && !OWN_SALES_REPORTS.has(id)) throw new HttpError(403, 'Not available to cashier accounts');
   if (!FILTERS.has(filter) && !(req.query.start_date && req.query.end_date)) throw new HttpError(400, 'Unknown date filter');
   const custom = typeof req.query.start_date === 'string' && typeof req.query.end_date === 'string';
   const token = makeToken({
@@ -68,6 +77,7 @@ router.get('/get-report-excel-link', requirePermission('report:view'), async (re
     f: custom ? 'custom' : filter,
     ...(custom ? { a: String(req.query.start_date), b: String(req.query.end_date) } : {}),
     e: Date.now() + LINK_TTL_MS,
+    ...(own ? { u: ctx.userId } : {}),
   });
   const base = (process.env.PUBLIC_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
   res.json({ data: { excel_link: `${base}/report-download/${token}` } });
@@ -121,7 +131,7 @@ publicRouter.get('/report-download/:token', async (req, res) => {
     rows = [['Product', 'SKU', 'Stock', 'Minimum', 'Price', 'Stock value'], ...products.map((x) => [x.name, x.sku, x.stockQty, x.minThreshold, num(x.price), round2(num(x.costPrice) * x.stockQty)])];
   } else {
     const invoices = await prisma.invoice.findMany({
-      where: { storeId: p.s, status: 'PAID', createdAt: { gte: range.from, lte: range.to } },
+      where: { storeId: p.s, status: 'PAID', createdAt: { gte: range.from, lte: range.to }, ...(p.u ? { createdById: p.u } : {}) },
       include: { items: { include: { product: true } } },
       orderBy: { createdAt: 'asc' },
     });
@@ -140,13 +150,15 @@ publicRouter.get('/report-download/:token', async (req, res) => {
       }
       rows = [['Payment mode', 'Bills', 'Amount'], ...[...m.entries()].map(([k, v]) => [titleCaseMethod(k), v.n, round2(v.amount)])];
     } else {
+      // One row per product size (e.g. "Whisky (750 ML)").
       const m = new Map<string, { name: string; qty: number; amount: number }>();
       for (const i of invoices) {
         for (const it of i.items) {
-          const e = m.get(it.productId) ?? { name: it.product.name, qty: 0, amount: 0 };
+          const key = it.optionId ?? it.productId;
+          const e = m.get(key) ?? { name: it.optionName ? `${it.product.name} (${it.optionName})` : it.product.name, qty: 0, amount: 0 };
           e.qty += it.quantity;
           e.amount += num(it.total);
-          m.set(it.productId, e);
+          m.set(key, e);
         }
       }
       rows = [['Product', 'Quantity sold', 'Amount'], ...[...m.values()].sort((a, b) => b.amount - a.amount).map((v) => [v.name, v.qty, round2(v.amount)])];
