@@ -99,6 +99,16 @@ export function requirePermission(permission: string) {
   };
 }
 
+/** Like requirePermission, but any one of `permissions` is enough. */
+export function requireAnyPermission(...permissions: string[]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!permissions.some((p) => userHasPermission(req.authUser, p))) {
+      return res.status(403).json({ error: `Missing required permission: ${permissions.join(' or ')}` });
+    }
+    next();
+  };
+}
+
 /**
  * The acting tenant for a request — always the tenant signed into the
  * caller's access token, never a client-supplied header. A header is

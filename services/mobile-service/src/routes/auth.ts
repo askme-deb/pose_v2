@@ -205,7 +205,8 @@ const posInput = z.object({
   pos_password: z.string().min(1),
 });
 
-router.post('/add-pos-details', requirePermission('store:manage'), async (req, res) => {
+// The store's card machine: branch admins/owners (store:manage) and the store manager.
+router.post('/add-pos-details', (req, res, next) => (req.authUser?.role === 'store_manager' ? next() : requirePermission('store:manage')(req, res, next)), async (req, res) => {
   const body = posInput.parse(req.body);
   const { storeId } = await ctxOf(req);
   await prisma.store.update({

@@ -84,7 +84,8 @@ router.get('/invoices', async (req, res) => {
       ...(status ? { status } : {}),
       ...(ownOnly ? { createdById: actingUserId(req) ?? '__none__' } : {}),
     },
-    include: { items: { include: { product: { select: { id: true, name: true } } } } },
+    // Category name feeds the POS dashboard's "Top categories".
+    include: { items: { include: { product: { select: { id: true, name: true, category: { select: { name: true } } } } } } },
     orderBy: { createdAt: 'desc' },
     ...(limit ? { take: limit } : {}),
   });

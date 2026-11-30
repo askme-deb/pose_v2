@@ -290,6 +290,13 @@ router.post('/login/email-pin', async (req, res) => {
     return res.status(401).json({ error: 'Invalid email or PIN' });
   }
   if (rejectIfBlocked(user, res)) return;
+  // A 4-digit PIN must never stand in for a back-office password or skip 2FA.
+  if (user.role !== 'CASHIER') {
+    return res.status(403).json({ error: 'PIN sign-in is for cashiers. Sign in with your password.' });
+  }
+  if (user.twoFaEnabled) {
+    return res.status(403).json({ error: 'Your account uses two-factor authentication. Sign in with your password.' });
+  }
 
   const storeId = await defaultStoreId(user);
   if (!storeId) return res.status(409).json({ error: 'Your account is not assigned to a store yet. Ask your manager.' });

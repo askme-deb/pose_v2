@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { requirePermission, HttpError, tenantIdOf, denyFrontline } from '@pospe/permissions';
+import { requireAnyPermission, HttpError, tenantIdOf, denyFrontline } from '@pospe/permissions';
 import { prisma, ctxOf } from '../lib/prisma';
 import { round2, ymd } from '../lib/util';
 
@@ -56,7 +56,8 @@ async function callPurchase<T>(req: Request, path: string, body: unknown): Promi
 // portal's Purchase section, moves the supplier's balance, and raises stock
 // (per option for products with variations) through the one receiving path
 // the web uses.
-router.post('/purchase-store', requirePermission('purchase:manage'), async (req, res) => {
+// Stock-in is the store manager's (inventory:manage) as well as purchasing's job.
+router.post('/purchase-store', requireAnyPermission('purchase:manage', 'inventory:manage'), async (req, res) => {
   const body = purchaseInput.parse(req.body);
   const ctx = await ctxOf(req);
   const store = await prisma.store.findUniqueOrThrow({ where: { id: ctx.storeId } });
