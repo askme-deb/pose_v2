@@ -141,6 +141,7 @@ publicRouter.get('/report-download/:token', async (req, res) => {
         ...invoices.map((i) => [i.invoiceNumber, ddmmyyyyHhmm(i.createdAt), titleCaseMethod(i.paymentMethod), i.seatNo, i.customerPhone, num(i.subtotal), num(i.discountTotal), num(i.taxTotal), num(i.total)]),
       ];
     } else if (p.r === 2) {
+      // Every bill with how it was paid, then the totals per payment mode.
       const m = new Map<string, { n: number; amount: number }>();
       for (const i of invoices) {
         const e = m.get(i.paymentMethod) ?? { n: 0, amount: 0 };
@@ -148,7 +149,17 @@ publicRouter.get('/report-download/:token', async (req, res) => {
         e.amount += num(i.total);
         m.set(i.paymentMethod, e);
       }
-      rows = [['Payment mode', 'Bills', 'Amount'], ...[...m.entries()].map(([k, v]) => [titleCaseMethod(k), v.n, round2(v.amount)])];
+      const grand = round2(invoices.reduce((a, i) => a + num(i.total), 0));
+      rows = [
+        ['Date & time', 'Bill no', 'Payment mode', 'TXN ID', 'Customer phone', 'Seat', 'Amount'],
+        ...invoices.map((i) => [ddmmyyyyHhmm(i.createdAt), i.invoiceNumber, titleCaseMethod(i.paymentMethod), i.posTxnId || i.paymentReference || '', i.customerPhone, i.seatNo, num(i.total)]),
+        ['', '', '', '', '', 'Total', grand],
+        [],
+        ['Summary by payment mode'],
+        ['Payment mode', 'Bills', 'Amount', 'Share %'],
+        ...[...m.entries()].map(([k, v]) => [titleCaseMethod(k), v.n, round2(v.amount), grand ? round2((v.amount / grand) * 100) : 0]),
+        ['All', invoices.length, grand, grand ? 100 : 0],
+      ];
     } else {
       // One row per product size (e.g. "Whisky (750 ML)").
       const m = new Map<string, { name: string; qty: number; amount: number }>();
