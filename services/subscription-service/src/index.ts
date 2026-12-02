@@ -10,6 +10,7 @@ import tenantsRouter from './routes/tenants';
 import platformInvoicesRouter from './routes/platformInvoices';
 import cnameDomainsRouter from './routes/cnameDomains';
 import auditLogsRouter from './routes/auditLogs';
+import leadsRouter, { publicRouter as publicLeadsRouter } from './routes/leads';
 
 process.env.SERVICE_NAME = process.env.SERVICE_NAME || 'subscription-service';
 installAsyncErrorHandling();
@@ -28,6 +29,8 @@ metricsMiddleware(app, 'subscription-service');
 
 app.use('/', healthRouter);
 apiDocsMiddleware(app, 'subscription-service', 'Platform tenants, billing invoices, CNAME domains & audit logs');
+// The public website's "Book a demo" / newsletter forms (no sign-in).
+app.use('/', publicLeadsRouter);
 // The platform's own SaaS-admin backend (manages every tenant). Gated on
 // platform:manage, which only super_admin holds — a tenant_owner's '*'
 // deliberately does not reach platform:* permissions (see roles.ts).
@@ -36,6 +39,7 @@ app.use('/', tenantsRouter);
 app.use('/', platformInvoicesRouter);
 app.use('/', cnameDomainsRouter);
 app.use('/', auditLogsRouter);
+app.use('/', leadsRouter);
 
 app.use(errorHandler);
 

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <title>Contact & Book a Demo | POSPE</title>
+  <meta name="description" content="Book a free POSPE demo or talk to our team." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="font-sans antialiased selection:bg-brand-100">
+  <div id="site-header"></div>
+
+  <main>
+    <section class="relative overflow-hidden pt-32 pb-24 md:pt-40">
+      <div class="dot-bg absolute inset-0"></div>
+      <div class="pointer-events-none absolute -top-32 right-0 h-[480px] w-[480px] rounded-full bg-brand-100 blur-[120px]"></div>
+      <div class="relative mx-auto grid max-w-7xl gap-14 px-4 lg:grid-cols-2">
+        <!-- Left: intro + image + contact info -->
+        <div>
+          <p class="reveal font-mono text-xs font-medium uppercase tracking-[.25em] text-ember-500">Contact</p>
+          <h1 class="reveal mt-4 text-5xl font-extrabold leading-[1.05] tracking-tight text-ink-950 md:text-6xl">Let's put your business on <span class="font-serif font-normal italic text-gradient">autopilot.</span></h1>
+          <p class="reveal mt-5 max-w-lg text-lg text-ink-500">Book a free 30-minute demo. We'll show you exactly how POSPE fits your outlets — no pressure, no jargon.</p>
+
+          <div class="reveal relative mt-10">
+            <div class="img-frame aspect-[16/10] rounded-[2rem] shadow-lift"><img src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1100&q=80" alt="POSPE team giving a demo"></div>
+            <div class="absolute -bottom-6 left-6 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-lift">
+              <span class="relative flex h-3 w-3"><span class="absolute h-full w-full animate-ping rounded-full bg-mint-500 opacity-60"></span><span class="relative h-3 w-3 rounded-full bg-mint-500"></span></span>
+              <p class="text-sm"><b class="text-ink-950">Typical reply:</b> <span class="text-ink-500">under 2 hours</span></p>
+            </div>
+          </div>
+
+          <ul class="mt-14 grid gap-4 sm:grid-cols-2">
+            <li class="reveal flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"><span class="grid h-11 w-11 place-items-center rounded-xl bg-ember-50 text-ember-500"><i data-lucide="phone" class="h-5 w-5"></i></span><span><span class="block text-xs text-ink-400">Call us</span><a href="tel:+910000000000" class="font-semibold text-ink-950">+91 00000 00000</a></span></li>
+            <li class="reveal flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"><span class="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600"><i data-lucide="mail" class="h-5 w-5"></i></span><span><span class="block text-xs text-ink-400">Email</span><a href="mailto:hello@pospe.com" class="font-semibold text-ink-950">hello@pospe.com</a></span></li>
+            <li class="reveal flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"><span class="grid h-11 w-11 place-items-center rounded-xl bg-mint-50 text-mint-600"><i data-lucide="message-circle" class="h-5 w-5"></i></span><span><span class="block text-xs text-ink-400">WhatsApp</span><a href="#" class="font-semibold text-ink-950">Chat with us</a></span></li>
+            <li class="reveal flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"><span class="grid h-11 w-11 place-items-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="clock" class="h-5 w-5"></i></span><span><span class="block text-xs text-ink-400">Support</span><span class="font-semibold text-ink-950">24×7, all year</span></span></li>
+          </ul>
+        </div>
+
+        <!-- Right: form -->
+        <div class="lg:pt-8">
+          <form id="contactForm" class="reveal sticky top-28 space-y-5 rounded-[2rem] border border-slate-200 bg-white p-6 shadow-lift md:p-10" novalidate>
+            <div>
+              <h2 class="text-2xl font-bold text-ink-950">Book your free demo</h2>
+              <p class="mt-1 text-sm text-ink-500">Fill in a few details and we'll call you back.</p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="block"><span class="text-xs font-semibold text-ink-700">Full name *</span><input required name="fullname" type="text" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-950 outline-none transition placeholder:text-ink-400 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100" placeholder="Your name" /></label>
+              <label class="block"><span class="text-xs font-semibold text-ink-700">Phone *</span><input required name="phone" type="tel" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-950 outline-none transition placeholder:text-ink-400 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100" placeholder="+91" /></label>
+            </div>
+            <label class="block"><span class="text-xs font-semibold text-ink-700">Work email *</span><input required name="email" type="email" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-950 outline-none transition placeholder:text-ink-400 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100" placeholder="you@business.com" /></label>
+            <div>
+              <span class="text-xs font-semibold text-ink-700">I'm interested in</span>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <label class="cursor-pointer"><input type="radio" name="product" value="kitchen" class="peer sr-only" checked><span class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm font-medium transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700"><i data-lucide="chef-hat" class="h-4 w-4"></i>Kitchen</span></label>
+                <label class="cursor-pointer"><input type="radio" name="product" value="stay" class="peer sr-only"><span class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm font-medium transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700"><i data-lucide="bed-double" class="h-4 w-4"></i>Stay</span></label>
+                <label class="cursor-pointer"><input type="radio" name="product" value="retail" class="peer sr-only"><span class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm font-medium transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700"><i data-lucide="shopping-bag" class="h-4 w-4"></i>Retail</span></label>
+                <label class="cursor-pointer"><input type="radio" name="product" value="field" class="peer sr-only"><span class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm font-medium transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700"><i data-lucide="route" class="h-4 w-4"></i>Field</span></label>
+              </div>
+            </div>
+            <label class="block"><span class="text-xs font-semibold text-ink-700">Number of outlets</span>
+              <select name="outlets" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-950 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100">
+                <option>1</option><option>2 – 5</option><option>6 – 20</option><option>21 – 50</option><option>50+</option>
+              </select>
+            </label>
+            <label class="block"><span class="text-xs font-semibold text-ink-700">Message</span><textarea name="message" rows="3" class="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-ink-950 outline-none transition placeholder:text-ink-400 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100" placeholder="Current software, biggest challenge…"></textarea></label>
+            <!-- Left empty by people (it's hidden); bots fill it in. -->
+            <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-px w-px opacity-0" />
+            <button type="submit" class="group flex w-full items-center justify-center gap-2 rounded-xl bg-ink-950 py-4 font-semibold text-white transition hover:bg-brand-600">Schedule my demo <i data-lucide="send" class="h-4 w-4 transition group-hover:translate-x-1"></i></button>
+            <p id="formMsg" class="hidden"></p>
+            <p class="text-center text-xs text-ink-400">By submitting, you agree to our privacy policy. We never share your details.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="assets/js/main.js"></script>
+  <script>
+    const form = document.getElementById('contactForm');
+    const msg = document.getElementById('formMsg');
+    const submitBtn = form.querySelector('button[type=submit]');
+    const showError = text => {
+      msg.className = 'rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-200';
+      msg.textContent = text;
+    };
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (submitBtn.disabled) return;
+      if (!form.checkValidity()) return showError('Please fill in your name, phone and a valid email.');
+      const f = form.elements;
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-60');
+      msg.className = 'text-center text-sm text-ink-500';
+      msg.textContent = 'Sending…';
+      try {
+        await sendLead({
+          source: 'DEMO',
+          name: f.fullname.value,
+          phone: f.phone.value,
+          email: f.email.value,
+          product: f.product.value,
+          outlets: f.outlets.value,
+          message: f.message.value,
+          website: f.website.value,
+        });
+        const first = f.fullname.value.trim().split(' ')[0];
+        msg.className = 'rounded-xl bg-mint-50 px-4 py-3 text-sm text-mint-600 ring-1 ring-mint-100';
+        msg.textContent = `Thanks, ${first}! Our team will call you within one business day.`;
+        form.reset();
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-60');
+      }
+    });
+  </script>
+</body>
+</html>

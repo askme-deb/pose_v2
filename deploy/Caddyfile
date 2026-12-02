@@ -2,8 +2,28 @@
 # Let's Encrypt once DNS points here) and serves the static web apps.
 # {$DOMAIN} comes from the compose environment (e.g. mypospe.com).
 
-# Marketing landing + admin portal: one build, three hosts.
-{$DOMAIN}, www.{$DOMAIN}, app.{$DOMAIN} {
+# Public website (static HTML, deployed to web/landing/current).
+{$DOMAIN}, www.{$DOMAIN} {
+	root * /srv/web/landing/current
+	encode zstd gzip
+	# Asset names aren't content-hashed, so keep the cache short.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=3600"
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# Anything the website doesn't have (old links such as /login or
+	# /register from when the app lived here) goes to the app.
+	@missing not file {path} {path}/index.html {path}.html
+	redir @missing https://app.{$DOMAIN}{uri} 302
+	try_files {path} {path}/index.html {path}.html
+	file_server
+}
+
+# Admin portal.
+app.{$DOMAIN} {
 	root * /srv/web/admin/current
 	encode zstd gzip
 	@assets path /assets/*

@@ -20,6 +20,7 @@ import {
   CreditCard,
   Palette,
   KeyRound,
+  Inbox,
   Globe,
   LogIn,
   RadioTower,
@@ -85,6 +86,7 @@ export const tenantOperationsLinks: NavLink[] = [
 
 export const superAdminLinks: NavLink[] = [
   { label: 'Super Admin Overview', href: '/superadmin', icon: Crown, color: 'text-purple-600' },
+  { label: 'Demo Requests', href: '/superadmin/leads', icon: Inbox, color: 'text-purple-600' },
   { label: 'Tenant Management', href: '/superadmin/tenants', icon: Building2, color: 'text-purple-600' },
   { label: 'Subscriptions & Plans', href: '/superadmin/subscriptions', icon: CreditCard, color: 'text-purple-600' },
   { label: 'White Label Branding', href: '/superadmin/white-label', icon: Palette, color: 'text-purple-600' },

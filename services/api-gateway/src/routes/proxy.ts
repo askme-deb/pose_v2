@@ -55,6 +55,9 @@ const PUBLIC_PATHS = [
   '/api/payment/payments/razorpay/webhook',
   '/api/payment/payments/cashfree/webhook',
   '/api/payment/payments/phonepe/webhook',
+  // The public website's "Book a demo" / newsletter forms. Only POST is
+  // open: subscription-service checks platform:manage on the rest itself.
+  '/api/subscription/leads',
 ];
 
 // Credential-guessing surface: password/PIN/2FA logins and OTP redemption.
@@ -86,6 +89,10 @@ const LIMITER_BY_PATH = new Map([
   ['/api/auth/verify-email', credentialLimiter],
   ['/api/auth/verify-email/resend', credentialLimiter],
 ]);
+
+// Website enquiries: plenty for a real visitor, too few to flood the inbox.
+// Only submissions count, not the super admin reading the list.
+LIMITER_BY_PATH.set('/api/subscription/leads', rateLimit({ ...limiterOptions, limit: 10, skip: (req) => req.method !== 'POST' }));
 
 // The mobile app's own sign-in (mobile-service) counts like any login.
 LIMITER_BY_PATH.set('/api/login', loginLimiter);

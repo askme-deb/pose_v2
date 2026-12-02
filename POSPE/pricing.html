@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <title>Pricing | POSPE</title>
+  <meta name="description" content="Simple, transparent pricing for POSPE cloud POS & ERP." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="font-sans antialiased selection:bg-brand-100">
+  <div id="site-header"></div>
+
+  <main>
+    <!-- Hero + plans -->
+    <section class="relative overflow-hidden pt-32 pb-20 md:pt-40">
+      <div class="dot-bg absolute inset-0"></div>
+      <div class="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand-100 blur-[130px]"></div>
+      <div class="relative mx-auto max-w-7xl px-4">
+        <div class="mx-auto max-w-3xl text-center">
+          <p class="reveal font-mono text-xs font-medium uppercase tracking-[.25em] text-ember-500">Pricing</p>
+          <h1 class="reveal mt-4 text-5xl font-extrabold tracking-tight text-ink-950 md:text-6xl">Honest pricing. <span class="font-serif font-normal italic text-gradient">No surprises.</span></h1>
+          <p class="reveal mt-5 text-lg text-ink-500">Pay per outlet. Free setup, data migration and staff training on every plan.</p>
+          <div class="reveal mt-8 inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold shadow-soft">
+            <button data-bill="m" class="bill-btn rounded-lg px-5 py-2">Monthly</button>
+            <button data-bill="y" class="bill-btn rounded-lg px-5 py-2">Yearly <span class="ml-1 rounded bg-mint-50 px-1.5 py-0.5 text-[10px] text-mint-600">Save 20%</span></button>
+          </div>
+        </div>
+
+        <div class="mt-14 grid gap-5 lg:grid-cols-3">
+          <div class="reveal rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+            <h2 class="text-lg font-bold text-ink-950">Starter</h2><p class="mt-1 text-sm text-ink-500">For a single outlet getting started</p>
+            <p class="mt-6"><span class="price text-5xl font-extrabold text-ink-950" data-m="999" data-y="799">₹999</span><span class="text-ink-400"> /outlet/mo</span></p>
+            <a href="contact.html" class="mt-8 block rounded-xl border border-slate-200 py-3 text-center font-semibold text-ink-950 transition hover:bg-slate-50">Start 14-day free trial</a>
+            <ul class="mt-8 space-y-3 text-sm text-ink-700">
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>POS billing & KOT</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Basic inventory</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>GST invoices & reports</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>1 user login</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Email support</li>
+            </ul>
+          </div>
+          <div class="reveal relative rounded-3xl bg-ink-950 p-8 text-white shadow-lift ring-1 ring-ink-950 lg:-mt-4 lg:mb-4">
+            <span class="absolute -top-3 left-8 rounded-full bg-gradient-to-r from-brand-500 to-ember-500 px-3 py-1 text-xs font-bold">Most popular</span>
+            <h2 class="text-lg font-bold">Growth</h2><p class="mt-1 text-sm text-slate-400">For growing businesses & small chains</p>
+            <p class="mt-6"><span class="price text-5xl font-extrabold" data-m="1,999" data-y="1,599">₹1,999</span><span class="text-slate-400"> /outlet/mo</span></p>
+            <a href="contact.html" class="mt-8 block rounded-xl bg-gradient-to-r from-brand-500 to-ember-500 py-3 text-center font-semibold transition hover:opacity-90">Book a demo</a>
+            <ul class="mt-8 space-y-3 text-sm text-slate-300">
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Everything in Starter</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Recipe costing & QR ordering</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Multi-outlet dashboard</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Loyalty & CRM</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Owner mobile app</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>24×7 phone support</li>
+            </ul>
+          </div>
+          <div class="reveal rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+            <h2 class="text-lg font-bold text-ink-950">Enterprise</h2><p class="mt-1 text-sm text-ink-500">For 50+ outlets & franchise networks</p>
+            <p class="mt-6"><span class="text-5xl font-extrabold text-ink-950">Custom</span></p>
+            <a href="contact.html" class="mt-8 block rounded-xl border border-slate-200 py-3 text-center font-semibold text-ink-950 transition hover:bg-slate-50">Contact sales</a>
+            <ul class="mt-8 space-y-3 text-sm text-ink-700">
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Everything in Growth</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Franchise & central kitchen</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>API & ERP integrations</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Custom reports</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 text-mint-500"></i>Dedicated success manager</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section class="py-20">
+      <div class="mx-auto max-w-5xl px-4">
+        <h2 class="reveal text-center text-3xl font-extrabold tracking-tight text-ink-950 md:text-4xl">Compare plans</h2>
+        <div class="reveal mt-10 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-soft">
+          <table class="w-full min-w-[560px] text-left text-sm">
+            <thead class="bg-slate-50 text-ink-950">
+              <tr><th class="p-5 font-semibold">Feature</th><th class="p-5 text-center font-semibold">Starter</th><th class="p-5 text-center font-semibold text-brand-600">Growth</th><th class="p-5 text-center font-semibold">Enterprise</th></tr>
+            </thead>
+            <tbody id="compareBody" class="divide-y divide-slate-100 text-ink-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="bg-slate-50 py-24">
+      <div class="mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-12">
+        <div class="reveal lg:col-span-4">
+          <p class="font-mono text-xs font-medium uppercase tracking-[.25em] text-ember-500">FAQ</p>
+          <h2 class="mt-4 text-4xl font-extrabold tracking-tight text-ink-950">Questions, <span class="font-serif font-normal italic text-gradient">answered.</span></h2>
+          <p class="mt-4 text-ink-500">Can't find what you need? <a href="contact.html" class="font-semibold text-ink-950 underline decoration-ember-400 underline-offset-4">Talk to us.</a></p>
+        </div>
+        <div class="space-y-3 lg:col-span-8">
+          <details class="reveal rounded-2xl border border-slate-200 bg-white p-6" open>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-ink-950">Does POSPE work without internet?<i data-lucide="plus" class="faq-icon h-5 w-5 shrink-0 transition"></i></summary>
+            <p class="mt-4 text-ink-500">Yes. Billing and KOT keep running offline, and everything syncs automatically once you're back online.</p>
+          </details>
+          <details class="reveal rounded-2xl border border-slate-200 bg-white p-6">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-ink-950">What hardware do I need?<i data-lucide="plus" class="faq-icon h-5 w-5 shrink-0 transition"></i></summary>
+            <p class="mt-4 text-ink-500">Any Android tablet, Windows PC or POS terminal. We support most thermal printers, barcode scanners and cash drawers out of the box.</p>
+          </details>
+          <details class="reveal rounded-2xl border border-slate-200 bg-white p-6">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-ink-950">Are there setup or hidden fees?<i data-lucide="plus" class="faq-icon h-5 w-5 shrink-0 transition"></i></summary>
+            <p class="mt-4 text-ink-500">No. Setup, data migration and staff training are free on every plan. You only pay the per-outlet subscription.</p>
+          </details>
+          <details class="reveal rounded-2xl border border-slate-200 bg-white p-6">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-ink-950">Can I switch plans later?<i data-lucide="plus" class="faq-icon h-5 w-5 shrink-0 transition"></i></summary>
+            <p class="mt-4 text-ink-500">Anytime. Upgrades apply immediately and downgrades take effect from your next billing cycle.</p>
+          </details>
+          <details class="reveal rounded-2xl border border-slate-200 bg-white p-6">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-ink-950">Is my data secure?<i data-lucide="plus" class="faq-icon h-5 w-5 shrink-0 transition"></i></summary>
+            <p class="mt-4 text-ink-500">Data is encrypted in transit and at rest, backed up daily, and protected with role-based permissions per outlet.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="assets/js/main.js"></script>
+  <script>
+    // Billing toggle
+    const billBtns = document.querySelectorAll('.bill-btn');
+    function setBilling(mode) {
+      billBtns.forEach(b => b.className = 'bill-btn rounded-lg px-5 py-2 transition ' + (b.dataset.bill === mode ? 'bg-ink-950 text-white' : 'text-ink-500 hover:text-ink-950'));
+      document.querySelectorAll('.price').forEach(p => p.textContent = '₹' + p.dataset[mode]);
+    }
+    billBtns.forEach(b => b.addEventListener('click', () => setBilling(b.dataset.bill)));
+    setBilling('m');
+
+    // Comparison table: true = included, false = not included, string = value
+    const rows = [
+      ['POS billing & KOT', true, true, true],
+      ['Users per outlet', '1', '10', 'Unlimited'],
+      ['Inventory management', 'Basic', 'Advanced', 'Advanced'],
+      ['Recipe & food costing', false, true, true],
+      ['QR ordering', false, true, true],
+      ['Multi-outlet dashboard', false, true, true],
+      ['Loyalty & CRM', false, true, true],
+      ['Central kitchen & franchise', false, false, true],
+      ['API access', false, false, true],
+      ['Support', 'Email', '24×7 phone', 'Dedicated manager'],
+    ];
+    const cell = v => v === true ? '<i data-lucide="check" class="mx-auto h-5 w-5 text-mint-500"></i>'
+      : v === false ? '<i data-lucide="minus" class="mx-auto h-5 w-5 text-slate-300"></i>' : v;
+    document.getElementById('compareBody').innerHTML = rows.map(([f, ...v]) =>
+      `<tr><td class="p-5 font-medium text-ink-950">${f}</td>${v.map((x, i) => `<td class="p-5 text-center ${i === 1 ? 'bg-brand-50/40' : ''}">${cell(x)}</td>`).join('')}</tr>`
+    ).join('');
+  </script>
+</body>
+</html>

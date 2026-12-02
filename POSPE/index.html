@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <title>POSPE — Cloud POS & ERP for Restaurants, Hotels, Retail & Field Sales</title>
+  <meta name="description" content="POSPE is a cloud-native POS & ERP suite that runs restaurants, hotels, retail stores and field sales teams from a single dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="font-sans antialiased selection:bg-brand-100">
+  <div id="site-header"></div>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="relative overflow-hidden pt-32 pb-24 md:pt-40">
+      <div class="dot-bg absolute inset-0"></div>
+      <div class="pointer-events-none absolute -top-40 right-0 h-[560px] w-[560px] rounded-full bg-brand-200/60 blur-[130px]"></div>
+      <div class="pointer-events-none absolute top-60 -left-40 h-[420px] w-[420px] rounded-full bg-ember-100 blur-[120px]"></div>
+
+      <div class="relative mx-auto grid max-w-7xl items-center gap-16 px-4 lg:grid-cols-12">
+        <div class="lg:col-span-6">
+          <a href="kitchen.html" class="reveal inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-4 text-xs font-medium text-ink-700 shadow-soft hover:border-brand-200">
+            <span class="rounded-full bg-ember-500 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">New</span>
+            Pospe Kitchen 3.0 — QR ordering & recipe costing
+            <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+          </a>
+          <h1 class="reveal mt-7 text-5xl font-extrabold leading-[1.02] tracking-tight text-ink-950 sm:text-6xl xl:text-7xl">
+            Run every outlet <span class="font-serif text-[1.1em] font-normal italic text-gradient">from one cloud.</span>
+          </h1>
+          <p class="reveal mt-6 max-w-xl text-lg leading-relaxed text-ink-500">
+            POSPE is the cloud POS & ERP that puts your
+            <span class="word-rotator inline-block min-w-[9rem] font-semibold text-ink-950"><span id="rotWord" data-words="restaurants,hotels,retail stores,field teams,cloud kitchens">restaurants</span></span>
+            on autopilot — billing, inventory, staff and insights in one simple platform.
+          </p>
+          <div class="reveal mt-9 flex flex-col gap-3 sm:flex-row">
+            <a href="contact.html" class="group inline-flex items-center justify-center gap-2 rounded-2xl bg-ink-950 px-7 py-4 font-semibold text-white shadow-lift transition hover:bg-brand-600">
+              Schedule a free demo <i data-lucide="arrow-right" class="h-5 w-5 transition group-hover:translate-x-1"></i>
+            </a>
+            <a href="#products" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-7 py-4 font-semibold text-ink-950 transition hover:bg-slate-50">
+              <i data-lucide="layout-grid" class="h-5 w-5"></i> Explore products
+            </a>
+          </div>
+          <div class="reveal mt-10 flex items-center gap-4">
+            <div class="flex -space-x-3">
+              <span class="img-frame h-11 w-11 rounded-full ring-4 ring-white"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" alt=""></span>
+              <span class="img-frame h-11 w-11 rounded-full ring-4 ring-white"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt=""></span>
+              <span class="img-frame h-11 w-11 rounded-full ring-4 ring-white"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80" alt=""></span>
+              <span class="grid h-11 w-11 place-items-center rounded-full bg-brand-500 text-xs font-bold text-white ring-4 ring-white">2.5k</span>
+            </div>
+            <div class="text-sm"><div class="text-amber-400">★★★★★</div><p class="text-ink-500"><b class="text-ink-950">4.9/5</b> from 800+ business owners</p></div>
+          </div>
+        </div>
+
+        <!-- Image collage -->
+        <div class="reveal relative lg:col-span-6">
+          <div class="grid grid-cols-5 gap-4">
+            <div class="img-frame col-span-3 aspect-[3/4] rounded-[2rem] shadow-lift"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80" alt="Busy restaurant running on POSPE"></div>
+            <div class="col-span-2 flex flex-col gap-4 pt-12">
+              <div class="img-frame aspect-square rounded-[1.5rem] shadow-lift"><img src="https://images.unsplash.com/photo-1556740758-90de374c12ad?auto=format&fit=crop&w=600&q=80" alt="Card payment at the counter"></div>
+              <div class="img-frame aspect-[4/5] rounded-[1.5rem] shadow-lift"><img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80" alt="Retail store"></div>
+            </div>
+          </div>
+
+          <!-- floating sales card -->
+          <div class="absolute -left-4 bottom-8 w-64 animate-float rounded-2xl border border-slate-100 bg-white/95 p-4 shadow-lift backdrop-blur sm:-left-10">
+            <div class="flex items-center justify-between"><p class="text-xs text-ink-400">Today's sales</p><span class="rounded-md bg-mint-50 px-1.5 py-0.5 text-[11px] font-semibold text-mint-600">▲ 18.2%</span></div>
+            <p class="mt-1 text-2xl font-extrabold text-ink-950">₹4,82,190</p>
+            <svg viewBox="0 0 200 50" class="mt-2 h-12 w-full" preserveAspectRatio="none">
+              <defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2A5FA8" stop-opacity=".25"/><stop offset="1" stop-color="#2A5FA8" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0,40 C20,36 30,28 50,30 S80,18 100,22 S130,34 150,20 S180,6 200,8 L200,50 L0,50Z" fill="url(#g1)"/>
+              <path d="M0,40 C20,36 30,28 50,30 S80,18 100,22 S130,34 150,20 S180,6 200,8" fill="none" stroke="#2A5FA8" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <!-- floating KOT -->
+          <div class="absolute -right-2 top-6 animate-float-slow rounded-2xl border border-slate-100 bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:-right-6">
+            <div class="flex items-center gap-3">
+              <span class="grid h-9 w-9 place-items-center rounded-xl bg-ember-50 text-ember-500"><i data-lucide="chef-hat" class="h-4 w-4"></i></span>
+              <div><p class="font-mono text-xs text-ink-400">KOT #2048</p><p class="text-sm font-semibold text-ink-950">Table 07 · Ready</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LOGO MARQUEE ============ -->
+    <section class="border-y border-slate-200/70 bg-slate-50/60 py-10">
+      <p class="text-center text-xs font-semibold uppercase tracking-[.25em] text-ink-400">Trusted by 2,500+ outlets across India</p>
+      <div class="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
+        <div class="flex w-max animate-marquee gap-14 text-xl font-bold text-ink-400/80 hover:[animation-play-state:paused]">
+          <span>Brew Theory</span><span>✦</span><span>Spice Route</span><span>✦</span><span>Hillcrest Resorts</span><span>✦</span><span>UrbanKart</span><span>✦</span><span>Tandoor Tales</span><span>✦</span><span>Eastline</span><span>✦</span><span>Café Mocha Bay</span><span>✦</span><span>StyleHaus</span><span>✦</span><span>GreenBasket</span><span>✦</span><span>The Bake Lab</span><span>✦</span>
+          <span>Brew Theory</span><span>✦</span><span>Spice Route</span><span>✦</span><span>Hillcrest Resorts</span><span>✦</span><span>UrbanKart</span><span>✦</span><span>Tandoor Tales</span><span>✦</span><span>Eastline</span><span>✦</span><span>Café Mocha Bay</span><span>✦</span><span>StyleHaus</span><span>✦</span><span>GreenBasket</span><span>✦</span><span>The Bake Lab</span><span>✦</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PRODUCTS ============ -->
+    <section id="products" class="py-24">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="reveal mx-auto max-w-3xl text-center">
+          <p class="font-mono text-xs font-medium uppercase tracking-[.25em] text-ember-500">The POSPE suite</p>
+          <h2 class="mt-4 text-4xl font-extrabold tracking-tight text-ink-950 md:text-5xl">One platform. <span class="font-serif font-normal italic text-gradient">Four industries.</span></h2>
+          <p class="mt-5 text-lg text-ink-500">Purpose-built apps that share one cloud, one login and one source of truth.</p>
+        </div>
+
+        <div class="mt-14 grid gap-5 md:grid-cols-2">
+          <a href="kitchen.html" class="reveal group relative block overflow-hidden rounded-[2rem] bg-white ring-1 ring-slate-200 transition hover:shadow-lift">
+            <div class="img-frame aspect-[16/10]"><img class="zoom" src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1100&q=80" alt="Restaurant dining" loading="lazy"></div>
+            <div class="p-7">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 rounded-full bg-ember-50 px-3 py-1 text-xs font-semibold text-ember-600"><i data-lucide="chef-hat" class="h-3.5 w-3.5"></i>Pospe Kitchen</span>
+                <span class="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-ink-950 transition group-hover:rotate-45 group-hover:bg-ink-950 group-hover:text-white"><i data-lucide="arrow-up-right" class="h-4 w-4"></i></span>
+              </div>
+              <h3 class="mt-4 text-2xl font-bold text-ink-950">Restaurants, cafés & cloud kitchens</h3>
+              <p class="mt-2 text-ink-500">3-click billing, KOT, QR ordering and recipe costing.</p>
+            </div>
+          </a>
+          <a href="stay.html" class="reveal group relative block overflow-hidden rounded-[2rem] bg-white ring-1 ring-slate-200 transition hover:shadow-lift">
+            <div class="img-frame aspect-[16/10]"><img class="zoom" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1100&q=80" alt="Resort pool" loading="lazy"></div>
+            <div class="p-7">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700"><i data-lucide="bed-double" class="h-3.5 w-3.5"></i>Pospe Stay</span>
+                <span class="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-ink-950 transition group-hover:rotate-45 group-hover:bg-ink-950 group-hover:text-white"><i data-lucide="arrow-up-right" class="h-4 w-4"></i></span>
+              </div>
+              <h3 class="mt-4 text-2xl font-bold text-ink-950">Hotels, resorts & homestays</h3>
+              <p class="mt-2 text-ink-500">Reservations, front desk, housekeeping and GST billing.</p>
+            </div>
+          </a>
+          <a href="retail.html" class="reveal group relative block overflow-hidden rounded-[2rem] bg-white ring-1 ring-slate-200 transition hover:shadow-lift">
+            <div class="img-frame aspect-[16/10]"><img class="zoom" src="https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=1100&q=80" alt="Clothing store" loading="lazy"></div>
+            <div class="p-7">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 rounded-full bg-mint-50 px-3 py-1 text-xs font-semibold text-mint-600"><i data-lucide="shopping-bag" class="h-3.5 w-3.5"></i>Pospe Retail</span>
+                <span class="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-ink-950 transition group-hover:rotate-45 group-hover:bg-ink-950 group-hover:text-white"><i data-lucide="arrow-up-right" class="h-4 w-4"></i></span>
+              </div>
+              <h3 class="mt-4 text-2xl font-bold text-ink-950">Stores, chains & franchises</h3>
+              <p class="mt-2 text-ink-500">Barcode POS, inventory, loyalty and multi-store control.</p>
+            </div>
+          </a>
+          <a href="field.html" class="reveal group relative block overflow-hidden rounded-[2rem] bg-white ring-1 ring-slate-200 transition hover:shadow-lift">
+            <div class="img-frame aspect-[16/10]"><img class="zoom" src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1100&q=80" alt="Distribution warehouse" loading="lazy"></div>
+            <div class="p-7">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700"><i data-lucide="route" class="h-3.5 w-3.5"></i>Pospe Field</span>
+                <span class="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-ink-950 transition group-hover:rotate-45 group-hover:bg-ink-950 group-hover:text-white"><i data-lucide="arrow-up-right" class="h-4 w-4"></i></span>
+              </div>
+              <h3 class="mt-4 text-2xl font-bold text-ink-950">Distribution & field sales</h3>
+              <p class="mt-2 text-ink-500">Order booking, beat planning, GPS and collections.</p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <section class="px-4">
+      <div class="mx-auto grid max-w-7xl grid-cols-2 gap-px overflow-hidden rounded-[2rem] bg-slate-200 ring-1 ring-slate-200 md:grid-cols-4">
+        <div class="reveal bg-white p-8 text-center"><p class="text-4xl font-extrabold text-ink-950 md:text-5xl"><span class="counter" data-to="2500">0</span>+</p><p class="mt-2 text-sm text-ink-500">Outlets powered</p></div>
+        <div class="reveal bg-white p-8 text-center"><p class="text-4xl font-extrabold text-ink-950 md:text-5xl">₹<span class="counter" data-to="1200">0</span>Cr+</p><p class="mt-2 text-sm text-ink-500">Billed annually</p></div>
+        <div class="reveal bg-white p-8 text-center"><p class="text-4xl font-extrabold text-ink-950 md:text-5xl"><span class="counter" data-to="99.9" data-dec="1">0</span>%</p><p class="mt-2 text-sm text-ink-500">Platform uptime</p></div>
+        <div class="reveal bg-white p-8 text-center"><p class="text-4xl font-extrabold text-ink-950 md:text-5xl"><span class="counter" data-to="48">0</span>h</p><p class="mt-2 text-sm text-ink-500">Average go-live</p></div>
+      </div>
+    </section>
+
+    <!-- ============ PLATFORM ============ -->
+    <section class="py-24">
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-4 lg:grid-cols-2">
+        <div class="reveal relative order-last lg:order-first">
+          <div class="img-frame aspect-[4/3] rounded-[2rem] shadow-lift"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1100&q=80" alt="Analytics dashboard on a laptop" loading="lazy"></div>
+          <div class="absolute -bottom-8 -right-2 w-60 rounded-2xl border border-slate-100 bg-white p-5 shadow-lift sm:-right-8">
+            <p class="text-sm font-semibold text-ink-950">Top sellers</p>
+            <ul class="mt-3 space-y-3 text-xs text-ink-500">
+              <li><div class="flex justify-between"><span>Paneer Tikka</span><b class="text-ink-950">312</b></div><div class="mt-1 h-1.5 rounded-full bg-slate-100"><div class="h-full w-[92%] rounded-full bg-gradient-to-r from-brand-500 to-ember-500"></div></div></li>
+              <li><div class="flex justify-between"><span>Cold Coffee</span><b class="text-ink-950">268</b></div><div class="mt-1 h-1.5 rounded-full bg-slate-100"><div class="h-full w-[76%] rounded-full bg-gradient-to-r from-brand-500 to-ember-500"></div></div></li>
+              <li><div class="flex justify-between"><span>Veg Biryani</span><b class="text-ink-950">201</b></div><div class="mt-1 h-1.5 rounded-full bg-slate-100"><div class="h-full w-[58%] rounded-full bg-gradient-to-r from-brand-500 to-ember-500"></div></div></li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <p class="reveal font-mono text-xs font-medium uppercase tracking-[.25em] text-ember-500">Why POSPE</p>
+          <h2 class="reveal mt-4 text-4xl font-extrabold tracking-tight text-ink-950 md:text-5xl">Enterprise power, <span class="font-serif font-normal italic text-gradient">startup simplicity.</span></h2>
+          <p class="reveal mt-5 text-lg text-ink-500">Everything a growing chain needs — without the six-month rollout, the server room or the consultant invoices.</p>
+          <div class="mt-10 grid gap-6 sm:grid-cols-2">
+            <div class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><i data-lucide="plug-zap" class="h-5 w-5"></i></span><div><h3 class="font-bold text-ink-950">Plug & play</h3><p class="mt-1 text-sm text-ink-500">Start billing the same day.</p></div></div>
+            <div class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ember-50 text-ember-500"><i data-lucide="cloud" class="h-5 w-5"></i></span><div><h3 class="font-bold text-ink-950">100% cloud</h3><p class="mt-1 text-sm text-ink-500">Every outlet, from anywhere.</p></div></div>
+            <div class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mint-50 text-mint-600"><i data-lucide="activity" class="h-5 w-5"></i></span><div><h3 class="font-bold text-ink-950">Real-time insights</h3><p class="mt-1 text-sm text-ink-500">365° view of your business.</p></div></div>
+            <div class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="smartphone" class="h-5 w-5"></i></span><div><h3 class="font-bold text-ink-950">Mobile-first</h3><p class="mt-1 text-sm text-ink-500">Owner apps for Android & iOS.</p></div></div>
+            <div class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><i data-lucide="building-2" class="h-5 w-5"></i></span><div><h3 class="font-bold text-ink-950">Multi-outlet</h3><p class="mt-1 text-sm text-ink-500">Central control, local flexibility.</p></div></div>
+            <div class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ember-50 text-ember-500"><i data-lucide="wallet" class="h-5 w-5"></i></span><div><h3 class="font-bold text-ink-950">Fintech built in</h3><p class="mt-1 text-sm text-ink-500">UPI, cards & GST e-invoicing.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ KITCHEN SPOTLIGHT (interactive POS) ============ -->
+    <section class="bg-slate-50 py-24">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="grid items-center gap-14 lg:grid-cols-2">
+          <div>
+            <span class="reveal inline-flex items-center gap-2 rounded-full bg-ember-50 px-3 py-1.5 text-xs font-semibold text-ember-600 ring-1 ring-ember-100"><i data-lucide="chef-hat" class="h-4 w-4"></i>Spotlight · Pospe Kitchen</span>
+            <h2 class="reveal mt-5 text-4xl font-extrabold tracking-tight text-ink-950 md:text-5xl">Billing so fast, <span class="font-serif font-normal italic text-gradient">it feels like magic.</span></h2>
+            <p class="reveal mt-5 text-lg text-ink-500">Try it yourself — tap a few dishes on the right. That's exactly how quickly your cashiers will bill on Pospe Kitchen, online or offline.</p>
+            <ul class="reveal mt-8 space-y-3">
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="h-5 w-5 text-mint-500"></i>Split bills, merge tables and apply offers in one tap</li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="h-5 w-5 text-mint-500"></i>Orders route to the right kitchen station automatically</li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="h-5 w-5 text-mint-500"></i>Stock deducts itself from every recipe sold</li>
+            </ul>
+            <a href="kitchen.html" class="reveal mt-9 inline-flex items-center gap-2 rounded-xl bg-ink-950 px-6 py-3.5 font-semibold text-white transition hover:bg-brand-600">Explore Pospe Kitchen <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+          </div>
+
+          <div class="reveal rounded-[2rem] border border-slate-200 bg-white p-5 shadow-lift">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-mint-500"></span><span class="text-sm font-semibold text-ink-950">Table 12 · Dine-in</span></div>
+              <span class="font-mono text-xs text-ink-400">POS · Counter 1</span>
+            </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-5">
+              <div class="grid grid-cols-3 gap-2 sm:col-span-3">
+                <button class="pos-item rounded-xl border border-slate-200 p-3 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50 active:scale-95" data-name="Biryani" data-price="240"><span class="block text-xl">🍛</span>Biryani<b class="block text-ink-950">₹240</b></button>
+                <button class="pos-item rounded-xl border border-slate-200 p-3 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50 active:scale-95" data-name="Paneer" data-price="280"><span class="block text-xl">🥘</span>Paneer<b class="block text-ink-950">₹280</b></button>
+                <button class="pos-item rounded-xl border border-slate-200 p-3 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50 active:scale-95" data-name="Naan" data-price="45"><span class="block text-xl">🫓</span>Naan<b class="block text-ink-950">₹45</b></button>
+                <button class="pos-item rounded-xl border border-slate-200 p-3 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50 active:scale-95" data-name="Coffee" data-price="120"><span class="block text-xl">☕</span>Coffee<b class="block text-ink-950">₹120</b></button>
+                <button class="pos-item rounded-xl border border-slate-200 p-3 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50 active:scale-95" data-name="Salad" data-price="160"><span class="block text-xl">🥗</span>Salad<b class="block text-ink-950">₹160</b></button>
+                <button class="pos-item rounded-xl border border-slate-200 p-3 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50 active:scale-95" data-name="Kulfi" data-price="90"><span class="block text-xl">🍨</span>Kulfi<b class="block text-ink-950">₹90</b></button>
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-4 sm:col-span-2">
+                <div class="flex items-center justify-between text-xs"><span class="font-semibold text-ink-950">Order</span><button id="posClear" class="text-ink-400 hover:text-ink-950">Clear</button></div>
+                <ul id="posList" class="mt-3 min-h-[84px] space-y-1.5 text-xs"><li class="text-ink-400">Tap items to add →</li></ul>
+                <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3"><span class="text-xs">Total</span><span id="posTotal" class="font-mono text-lg font-bold text-ink-950">₹0</span></div>
+                <button class="mt-3 w-full rounded-xl bg-gradient-to-r from-brand-500 to-ember-500 py-2.5 text-xs font-bold text-white">Print bill</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="py-24">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="reveal text-center">
+          <p class="font-mono text-xs font-medium uppercase tracking-[.25em] text-ember-500">Go live in 48 hours</p>
+          <h2 class="mt-4 text-4xl font-extrabold tracking-tight text-ink-950 md:text-5xl">From demo to <span class="font-serif font-normal italic text-gradient">first bill.</span></h2>
+        </div>
+        <div class="mt-14 grid gap-5 md:grid-cols-3">
+          <div class="reveal rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+            <span class="font-mono text-sm font-bold text-brand-500">01</span>
+            <h3 class="mt-4 text-xl font-bold text-ink-950">Book a demo</h3>
+            <p class="mt-2 text-ink-500">A 30-minute walkthrough tailored to your business and outlets.</p>
+          </div>
+          <div class="reveal rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+            <span class="font-mono text-sm font-bold text-brand-500">02</span>
+            <h3 class="mt-4 text-xl font-bold text-ink-950">We set you up</h3>
+            <p class="mt-2 text-ink-500">Our team imports your data, configures taxes and trains your staff.</p>
+          </div>
+          <div class="reveal rounded-3xl bg-gradient-to-br from-brand-500 to-ember-500 p-8 text-white shadow-lift">
+            <span class="font-mono text-sm font-bold text-white/80">03</span>
+            <h3 class="mt-4 text-xl font-bold">Start selling</h3>
+            <p class="mt-2 text-white/85">Bill, track and grow — with 24×7 support a call away.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TESTIMONIALS ============ -->
+    <section class="bg-slate-50 py-24">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="reveal flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <h2 class="max-w-xl text-4xl font-extrabold tracking-tight text-ink-950 md:text-5xl">Loved by owners who <span class="font-serif font-normal italic text-gradient">hate paperwork.</span></h2>
+          <div class="flex items-center gap-3"><span class="text-amber-400">★★★★★</span><span class="text-sm text-ink-500">4.9 / 5 from 800+ reviews</span></div>
+        </div>
+        <div class="mt-12 grid gap-5 md:grid-cols-3">
+          <figure class="reveal flex flex-col rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+            <i data-lucide="quote" class="h-8 w-8 text-ember-400"></i>
+            <blockquote class="mt-5 flex-1 text-lg leading-relaxed text-ink-700">"We moved 14 cafés to POSPE in a single week. Month-end reconciliation went from four days to one afternoon."</blockquote>
+            <figcaption class="mt-8 flex items-center gap-3"><span class="img-frame h-12 w-12 rounded-full"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" alt="Ananya Rao" loading="lazy"></span><span><b class="block text-ink-950">Ananya Rao</b><span class="text-sm text-ink-500">Founder, Brew Theory Cafés</span></span></figcaption>
+          </figure>
+          <figure class="reveal flex flex-col rounded-3xl bg-ink-950 p-8 text-white shadow-lift">
+            <i data-lucide="quote" class="h-8 w-8 text-brand-300"></i>
+            <blockquote class="mt-5 flex-1 text-lg leading-relaxed text-slate-200">"Check-ins, housekeeping and the restaurant all talk to each other now. Our guests notice the difference."</blockquote>
+            <figcaption class="mt-8 flex items-center gap-3"><span class="img-frame h-12 w-12 rounded-full"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="Vikram Khanna" loading="lazy"></span><span><b class="block">Vikram Khanna</b><span class="text-sm text-slate-400">GM, Hillcrest Resorts</span></span></figcaption>
+          </figure>
+          <figure class="reveal flex flex-col rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+            <i data-lucide="quote" class="h-8 w-8 text-mint-500"></i>
+            <blockquote class="mt-5 flex-1 text-lg leading-relaxed text-ink-700">"My field team books orders on the app and I see every beat on the map. Collections are up 30%."</blockquote>
+            <figcaption class="mt-8 flex items-center gap-3"><span class="img-frame h-12 w-12 rounded-full"><img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=120&q=80" alt="Sourav Mitra" loading="lazy"></span><span><b class="block text-ink-950">Sourav Mitra</b><span class="text-sm text-ink-500">Director, Eastline Distributors</span></span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="px-4 py-24">
+      <div class="reveal relative mx-auto max-w-7xl overflow-hidden rounded-[2.5rem] bg-ink-950">
+        <div class="img-frame absolute inset-0 opacity-30"><img src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1600&q=80" alt="" loading="lazy"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/90 to-brand-700/60"></div>
+        <div class="relative flex flex-col items-start justify-between gap-8 p-10 md:flex-row md:items-center md:p-16">
+          <div>
+            <h2 class="text-3xl font-extrabold tracking-tight text-white md:text-5xl">Put your business on <span class="font-serif font-normal italic text-ember-300">autopilot.</span></h2>
+            <p class="mt-3 max-w-lg text-lg text-slate-300">Book a free 30-minute demo. No credit card, no obligation.</p>
+          </div>
+          <a href="contact.html" class="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-white px-7 py-4 font-semibold text-ink-950 transition hover:bg-ember-100">Schedule my demo <i data-lucide="calendar-check" class="h-5 w-5"></i></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="assets/js/main.js"></script>
+  <script>
+    // Mini POS demo
+    const cart = {};
+    const posList = document.getElementById('posList');
+    const posTotal = document.getElementById('posTotal');
+    function renderCart() {
+      const items = Object.entries(cart);
+      posList.innerHTML = items.length
+        ? items.map(([n, { q, p }]) => `<li class="flex justify-between"><span>${q}× ${n}</span><span class="font-mono text-ink-950">₹${q * p}</span></li>`).join('')
+        : '<li class="text-ink-400">Tap items to add →</li>';
+      posTotal.textContent = '₹' + items.reduce((s, [, { q, p }]) => s + q * p, 0).toLocaleString('en-IN');
+    }
+    document.querySelectorAll('.pos-item').forEach(btn => btn.addEventListener('click', () => {
+      const { name, price } = btn.dataset;
+      cart[name] = { q: (cart[name]?.q || 0) + 1, p: +price };
+      renderCart();
+    }));
+    document.getElementById('posClear').addEventListener('click', () => { Object.keys(cart).forEach(k => delete cart[k]); renderCart(); });
+  </script>
+</body>
+</html>

@@ -1528,3 +1528,40 @@ model PushToken {
   @@index([tenantId])
   @@map("push_tokens")
 }
+
+// Enquiries from the public website (mypospe.com): "Book a demo" requests and
+// newsletter sign-ups. Platform-level (no tenant); the Super Admin portal's
+// Demo Requests page lists them.
+model Lead {
+  id          String     @id @default(cuid())
+  source      LeadSource
+  name        String?
+  phone       String?
+  email       String
+  // kitchen | stay | retail | field
+  product     String?
+  outlets     String?
+  message     String?
+  status      LeadStatus @default(NEW)
+  // Super admin's own notes (who called, outcome).
+  note        String?
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime   @default(now())
+  contactedAt DateTime?
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, createdAt])
+  @@map("leads")
+}
+
+enum LeadSource {
+  DEMO
+  NEWSLETTER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
