@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { effectivePermissions, hiddenAppMenu, requireAppMenu, requireAuth, requirePermission, HttpError, tenantIdOf, isFrontline, type AuthedUser, type Role } from '@pospe/permissions';
+import { effectivePermissions, hiddenAppMenu, requireAppMenu, requireAuth, requirePermission, HttpError, tenantIdOf, isFrontline, userHasPermission, type AuthedUser, type Role } from '@pospe/permissions';
 import { prisma, ctxOf, storeScope, LOCK_TTL_MS } from '../lib/prisma';
 
 export const publicRouter = Router();
@@ -146,6 +146,9 @@ router.post('/add-vendor', async (req, res) => {
   res.json({ status: true, data: { data: { vendor: { id: store.id, is_purchase_enabled: asBool(store.purchaseEnabled) } } } });
 });
 
+/** Who sets up the store's card machine: owners / branch admins (store:manage) and the store manager. */
+const managesCardMachine = (user: AuthedUser | undefined) => user?.role === 'store_manager' || userHasPermission(user, 'store:manage');
+
 router.get('/get-user-data', async (req, res) => {
   const { tenantId, userId, storeId } = await ctxOf(req);
   const [user, store, profile, lastLogin] = await Promise.all([
@@ -156,7 +159,9 @@ router.get('/get-user-data', async (req, res) => {
     prisma.loginLog.findFirst({ where: { tenantId, userId }, orderBy: { loginAt: 'desc' } }),
   ]);
   const [first, ...rest] = user.name.split(' ');
-  const pos = { prod_app_key: store.posAppKey ?? '', merchant_name: store.posMerchantName ?? '', pos_number: store.posNumber ?? '' };
+  // The card machine's credentials are only for those who set it up; the keys stay (blank) for older apps.
+  const card = managesCardMachine(req.authUser) ? store : null;
+  const pos = { prod_app_key: card?.posAppKey ?? '', merchant_name: card?.posMerchantName ?? '', pos_number: card?.posNumber ?? '' };
   const logo = profile?.logoUrl ? (profile.logoUrl.startsWith('http') ? profile.logoUrl : `${publicBase()}${profile.logoUrl}`) : '';
   res.json({
     data: {
@@ -202,11 +207,18 @@ router.post('/update-profile', async (req, res) => {
   const body = profileInput.parse(req.body);
   const tenantId = tenantIdOf(req);
   const userId = req.authUser!.sub;
-  const clash = await prisma.user.findFirst({ where: { tenantId, email: body.email, id: { not: userId } }, select: { id: true } });
-  if (clash) throw new HttpError(409, 'A user with this email already exists');
+  const me = await prisma.user.findFirstOrThrow({ where: { id: userId, tenantId }, select: { email: true } });
+  // The email is the sign-in, so changing it takes the right to manage staff.
+  const emailChanged = body.email.toLowerCase() !== me.email.toLowerCase();
+  if (emailChanged) {
+    if (!userHasPermission(req.authUser, 'user:manage')) throw new HttpError(403, 'Ask your manager to change your sign-in email');
+    // Login looks users up by email alone, so it must be free in every business.
+    const clash = await prisma.user.findFirst({ where: { email: body.email, id: { not: userId } }, select: { id: true } });
+    if (clash) throw new HttpError(409, 'A user with this email already exists');
+  }
   await prisma.user.update({
     where: { id: userId },
-    data: { name: `${body.first_name} ${body.last_name}`.trim(), email: body.email, phone: digits(body.phone) || body.phone },
+    data: { name: `${body.first_name} ${body.last_name}`.trim(), ...(emailChanged ? { email: body.email } : {}), phone: digits(body.phone) || body.phone },
   });
   res.json({ status: true, message: 'Profile updated' });
 });
@@ -218,8 +230,7 @@ const posInput = z.object({
   pos_password: z.string().min(1),
 });
 
-// The store's card machine: branch admins/owners (store:manage) and the store manager.
-router.post('/add-pos-details', (req, res, next) => (req.authUser?.role === 'store_manager' ? next() : requirePermission('store:manage')(req, res, next)), async (req, res) => {
+router.post('/add-pos-details', (req, res, next) => (managesCardMachine(req.authUser) ? next() : requirePermission('store:manage')(req, res, next)), async (req, res) => {
   const body = posInput.parse(req.body);
   const { storeId } = await ctxOf(req);
   await prisma.store.update({
