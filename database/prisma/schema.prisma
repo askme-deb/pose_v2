@@ -13,10 +13,38 @@ datasource db {
 
 // ---------- SaaS / Tenant management ----------
 
-enum SubscriptionPlan {
-  STARTER
-  PROFESSIONAL
-  ENTERPRISE
+// Subscription plans, edited by the platform admin (Super Admin →
+// Subscriptions) and shown on the public website's pricing page. `features`
+// holds PLAN_FEATURES keys (packages/permissions/src/plans.ts): the modules
+// this plan unlocks on top of the core, enforced by the API gateway.
+model Plan {
+  // STARTER / PROFESSIONAL / ENTERPRISE, or any code the admin adds. Fixed once created.
+  code                  String   @id
+  name                  String
+  tagline               String?
+  // Per outlet per month, in rupees. Null = custom pricing ("Contact sales").
+  priceMonthly          Int?
+  yearlyDiscountPercent Int      @default(20)
+  // Ribbon on the pricing card, e.g. "Most popular".
+  badge                 String?
+  highlighted           Boolean  @default(false)
+  ctaLabel              String   @default("Book a demo")
+  ctaUrl                String   @default("contact.html")
+  // Bullet points on the pricing card (marketing text).
+  bullets               String[]
+  features              String[]
+  // Null = unlimited.
+  maxOutlets            Int?
+  maxUsers              Int?
+  // Shown on the website's pricing page.
+  isPublic              Boolean  @default(true)
+  sortOrder             Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  tenants Tenant[]
+
+  @@map("plans")
 }
 
 enum TenantStatus {
@@ -37,7 +65,8 @@ model Tenant {
   id           String            @id @default(cuid())
   name         String
   slug         String            @unique
-  plan         SubscriptionPlan  @default(STARTER)
+  plan         String            @default("STARTER")
+  planInfo     Plan              @relation(fields: [plan], references: [code], onUpdate: Cascade)
   status       TenantStatus      @default(TRIAL)
   whiteLabel   Boolean           @default(false)
   customDomain String?
@@ -352,7 +381,8 @@ model PlatformInvoice {
   id         String                @id @default(cuid())
   tenantId   String
   tenant     Tenant                @relation(fields: [tenantId], references: [id])
-  plan       SubscriptionPlan
+  // Plan code at the time of billing (kept even if the plan is later removed).
+  plan       String
   gateway    PaymentGateway
   gatewayRef String
   amountINR  Int

@@ -49,7 +49,7 @@ publicRouter.post('/login', async (req, res) => {
   const phone = digits(phone_number);
   const candidates = await prisma.user.findMany({
     where: { phone: { in: [phone, phone_number.trim()] }, isActive: true },
-    include: { rbacRole: { select: { permissions: true } }, tenant: { select: { status: true } } },
+    include: { rbacRole: { select: { permissions: true } }, tenant: { select: { status: true, planInfo: { select: { name: true, features: true } } } } },
   });
 
   let user: (typeof candidates)[number] | undefined;
@@ -76,6 +76,10 @@ publicRouter.post('/login', async (req, res) => {
   }
   if (BLOCKED_TENANT_STATUSES.has(user.tenant.status)) return res.status(403).json({ message: 'This business account is not active' });
   if (user.twoFaEnabled) return res.status(403).json({ message: 'Two-factor accounts must sign in through the web app' });
+  // The mobile app is a subscription plan feature (Super Admin -> Subscriptions).
+  if (user.role !== 'SUPER_ADMIN' && !user.tenant.planInfo.features.includes('mobile_app')) {
+    return res.status(403).json({ message: `Your ${user.tenant.planInfo.name} plan doesn't include the PosPe mobile app. Ask the business owner to upgrade the plan.` });
+  }
 
   const role = roleMap[user.role] ?? 'cashier';
   const payload: AuthedUser & { dev?: string } = {

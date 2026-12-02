@@ -29,6 +29,8 @@ import {
   tenantDomain,
   createTenantOwner,
 } from '../../services/api/tenants';
+import { listPlans, type Plan } from '../../services/api/plans';
+import { UNLIMITED_OUTLETS } from '@pospe/permissions/src/plans';
 import { formatCompactINR, formatDateTime, formatINR } from '../../utils/format';
 import { impersonateTenant } from '../../services/api/client';
 import { apiErrorMessage } from '../auth/session';
@@ -44,17 +46,6 @@ const tabOptions = [
   { value: 'logs', label: 'Audit Stream' },
 ];
 
-const planLabels: Record<TenantPlan, string> = {
-  ENTERPRISE: 'Enterprise Ultimate',
-  PROFESSIONAL: 'Pro Business Retail',
-  STARTER: 'Starter POS Single',
-};
-
-const planMonthlyPrice: Record<TenantPlan, number> = {
-  STARTER: 14999,
-  PROFESSIONAL: 49999,
-  ENTERPRISE: 149999,
-};
 
 const statusLabels: Record<TenantStatus, string> = {
   ACTIVE: 'Active',
@@ -70,11 +61,16 @@ const regionLabels: Record<TenantRegion, string> = {
   FRANKFURT: 'eu-central-1 (Frankfurt)',
 };
 
-const planColor: Record<TenantPlan, 'purple' | 'blue' | 'emerald'> = {
+const PLAN_COLORS: Record<string, 'purple' | 'blue' | 'emerald'> = {
   ENTERPRISE: 'purple',
   PROFESSIONAL: 'blue',
   STARTER: 'emerald',
 };
+const planColor = (code: TenantPlan) => PLAN_COLORS[code] ?? 'blue';
+
+/** "₹1,999 / outlet / mo", or "Custom price". */
+const planPriceLabel = (p: Plan) => (p.priceMonthly == null ? 'Custom price' : `${formatINR(p.priceMonthly)} / outlet / mo`);
+const outletLimitText = (n: number | null) => (n == null ? String(UNLIMITED_OUTLETS) : String(n));
 
 const statusColor: Record<TenantStatus, 'emerald' | 'amber' | 'red'> = {
   ACTIVE: 'emerald',
@@ -97,6 +93,7 @@ export default function SuperAdminTenantsPage() {
   const [planFilter, setPlanFilter] = useState<'all' | TenantPlan>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TenantStatus>('all');
   const [tenantList, setTenantList] = useState<LiveTenant[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [auditLogs, setAuditLogs] = useState<LivePlatformAuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -118,9 +115,10 @@ export default function SuperAdminTenantsPage() {
   async function reload() {
     setLoading(true);
     try {
-      const [tenants, logs] = await Promise.all([listTenants(), listPlatformAuditLogs()]);
+      const [tenants, logs, planList] = await Promise.all([listTenants(), listPlatformAuditLogs(), listPlans()]);
       setTenantList(tenants);
       setAuditLogs(logs);
+      setPlans(planList);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load tenant directory from the server', 'danger');
     } finally {
@@ -159,8 +157,9 @@ export default function SuperAdminTenantsPage() {
     setFormSubdomain('');
     setFormOwnerName('');
     setFormOwnerEmail('');
-    setFormPlan('ENTERPRISE');
-    setFormStoresLimit('15');
+    const starter = plans.find((p) => p.code === 'STARTER') ?? plans[0];
+    setFormPlan(starter?.code ?? 'STARTER');
+    setFormStoresLimit(outletLimitText(starter?.maxOutlets ?? null));
     setFormStorageLimit('500');
     setFormRegion('MUMBAI');
     setFormDbStrategy('dedicated');
@@ -235,7 +234,7 @@ export default function SuperAdminTenantsPage() {
   function exportCsv() {
     let csv = 'Organization Name,Subdomain,SaaS Plan,Stores Used,Stores Limit,Monthly Billing (INR),Storage Used GB,DB Instance,Status\n';
     tenantList.forEach((t) => {
-      csv += `"${t.organizationName}","${tenantDomain(t)}","${planLabels[t.plan]}",${t.storesUsed},${t.storesLimit},${t.monthlyBilling},${t.storageUsedGB},"${t.dbInstancePod}",${statusLabels[t.status]}\n`;
+      csv += `"${t.organizationName}","${tenantDomain(t)}","${t.planName}",${t.storesUsed},${t.storesLimit},${t.monthlyBilling},${t.storageUsedGB},"${t.dbInstancePod}",${statusLabels[t.status]}\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -293,7 +292,7 @@ export default function SuperAdminTenantsPage() {
         </div>
       ),
     },
-    { header: 'Plan', accessorKey: 'plan', cell: ({ row }) => <Badge color={planColor[row.original.plan]}>{planLabels[row.original.plan]}</Badge> },
+    { header: 'Plan', accessorKey: 'plan', cell: ({ row }) => <Badge color={planColor(row.original.plan)}>{row.original.planName}</Badge> },
     {
       header: 'Outlets Used/Max',
       id: 'outlets',
@@ -362,7 +361,7 @@ export default function SuperAdminTenantsPage() {
             compact
             value={planFilter}
             onChange={(e) => setPlanFilter(e.target.value as 'all' | TenantPlan)}
-            options={[{ value: 'all', label: 'All SaaS Plans' }, { value: 'ENTERPRISE', label: 'Enterprise Ultimate' }, { value: 'PROFESSIONAL', label: 'Pro Business Retail' }, { value: 'STARTER', label: 'Starter POS Single' }]}
+            options={[{ value: 'all', label: 'All SaaS Plans' }, ...plans.map((p) => ({ value: p.code, label: p.name }))]}
           />
 
           <Select
@@ -430,7 +429,7 @@ export default function SuperAdminTenantsPage() {
                       <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
                         <div className="flex justify-between">
                           <span className="text-slate-400">Plan:</span>
-                          <strong className="text-indigo-600">{planLabels[t.plan]}</strong>
+                          <strong className="text-indigo-600">{t.planName}</strong>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400">Stores:</span>
@@ -617,12 +616,13 @@ export default function SuperAdminTenantsPage() {
           <Select
             label="SaaS Subscription Plan"
             value={formPlan}
-            onChange={(e) => setFormPlan(e.target.value as TenantPlan)}
-            options={[
-              { value: 'ENTERPRISE', label: `Enterprise Ultimate (${formatINR(planMonthlyPrice.ENTERPRISE)}/mo)` },
-              { value: 'PROFESSIONAL', label: `Pro Business Retail (${formatINR(planMonthlyPrice.PROFESSIONAL)}/mo)` },
-              { value: 'STARTER', label: `Starter POS Single (${formatINR(planMonthlyPrice.STARTER)}/mo)` },
-            ]}
+            onChange={(e) => {
+              // Picking a plan fills in its outlet limit; it can still be changed for one business.
+              const next = plans.find((p) => p.code === e.target.value);
+              setFormPlan(e.target.value);
+              if (next) setFormStoresLimit(outletLimitText(next.maxOutlets));
+            }}
+            options={plans.map((p) => ({ value: p.code, label: `${p.name} (${planPriceLabel(p)})` }))}
           />
           <Input label="Max Outlets Capacity" type="number" value={formStoresLimit} onChange={(e) => setFormStoresLimit(e.target.value)} />
         </div>
@@ -696,7 +696,7 @@ export default function SuperAdminTenantsPage() {
               <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                 <div>
                   <span className="text-slate-400">Subscription Plan:</span>
-                  <strong className="block text-indigo-600">{planLabels[detailsTenant.plan]}</strong>
+                  <strong className="block text-indigo-600">{detailsTenant.planName}</strong>
                 </div>
                 <div>
                   <span className="text-slate-400">Monthly Revenue:</span>

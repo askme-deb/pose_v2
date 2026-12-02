@@ -11,6 +11,20 @@ import { createOtp, OTP_TTL_MINUTES } from '../lib/otp';
 
 const router = Router();
 
+/**
+ * The plan's user limit (Super Admin -> Subscriptions). Counts active
+ * accounts, the owner included; deactivated staff free their seat.
+ */
+async function assertUserSeatFree(tenantId: string) {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { planInfo: { select: { name: true, maxUsers: true } } } });
+  const max = tenant?.planInfo.maxUsers;
+  if (max == null) return;
+  const active = await prisma.user.count({ where: { tenantId, isActive: true } });
+  if (active >= max) {
+    throw new HttpError(403, `Your ${tenant!.planInfo.name} plan allows ${max} active user${max === 1 ? '' : 's'}. Upgrade your plan, or deactivate someone first.`);
+  }
+}
+
 const userInput = z.object({
   name: z.string().min(1),
   email: z.string().email(),
@@ -110,6 +124,7 @@ router.post('/users', requirePermission('user:manage'), async (req, res) => {
     return res.status(409).json({ error: 'A user with this email already exists' });
   }
   await assertStoreInTenant(tenantId, storeId);
+  if (isActive !== false) await assertUserSeatFree(tenantId);
   const role = await coarseRoleFor(tenantId, rbacRoleId);
   if (pin) await assertPinAvailable(tenantId, storeId ?? null, pin);
 
@@ -160,6 +175,7 @@ router.put('/users/:id', requirePermission('user:manage'), async (req, res) => {
   await assertStoreInTenant(tenantId, storeId);
   const role = rbacRoleId && existing.role !== 'TENANT_OWNER' ? await coarseRoleFor(tenantId, rbacRoleId) : undefined;
   if (pin) await assertPinAvailable(tenantId, storeId ?? existing.storeId, pin, existing.id);
+  if (rest.isActive === true && !existing.isActive) await assertUserSeatFree(tenantId);
 
   const deactivating = rest.isActive === false && existing.isActive;
   const user = await prisma.user.update({

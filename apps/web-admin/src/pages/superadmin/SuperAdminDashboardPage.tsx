@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ColumnDef } from '@tanstack/react-table';
 import {
   Activity,
@@ -33,6 +34,7 @@ import {
   listPlatformAuditLogs,
   tenantDomain,
 } from '../../services/api/tenants';
+import { listPlans, type Plan } from '../../services/api/plans';
 import { formatCompactINR, formatDateTime, formatINR } from '../../utils/format';
 
 type SaTab = 'overview' | 'tenants' | 'clusters' | 'plans';
@@ -54,11 +56,6 @@ const clusters: ClusterNode[] = [
   { id: 'node-04', name: 'Asia Southeast Singapore (AWS ap-southeast-1)', cpu: '31%', ram: '54%', latency: '22ms', status: 'Healthy', activeConnections: 6100 },
 ];
 
-const PLAN_CATALOG = [
-  { id: 'plan-start', name: 'Starter POS Single', code: 'STARTER' as const, monthlyPrice: 14999, badge: 'Single Store', features: ['1 Retail Store POS', 'Barcode Scanner Sync', 'Thermal Receipt Printing', 'Standard Analytics'] },
-  { id: 'plan-pro', name: 'Pro Business Retail', code: 'PROFESSIONAL' as const, monthlyPrice: 49999, badge: 'Growth Standard', features: ['Up to 10 Store Outlets', 'Multi-Warehouse Sync', 'GST Tax Return Engine', 'Email & Chat Support'] },
-  { id: 'plan-ent', name: 'Enterprise Ultimate', code: 'ENTERPRISE' as const, monthlyPrice: 149999, badge: 'Popular Enterprise', features: ['Unlimited Store Outlets', 'Dedicated DB Instance', 'White-Label Branding', '24/7 SLA Phone Support'] },
-];
 
 const tabOptions = [
   { value: 'overview', label: 'Platform Overview' },
@@ -67,17 +64,6 @@ const tabOptions = [
   { value: 'plans', label: 'SaaS Plans' },
 ];
 
-const planLabels: Record<TenantPlan, string> = {
-  ENTERPRISE: 'Enterprise Ultimate',
-  PROFESSIONAL: 'Pro Business Retail',
-  STARTER: 'Starter POS Single',
-};
-
-const planMonthlyPrice: Record<TenantPlan, number> = {
-  STARTER: 14999,
-  PROFESSIONAL: 49999,
-  ENTERPRISE: 149999,
-};
 
 const statusLabels: Record<TenantStatus, string> = {
   ACTIVE: 'Active',
@@ -87,11 +73,13 @@ const statusLabels: Record<TenantStatus, string> = {
   CANCELLED: 'Cancelled',
 };
 
-const planColor: Record<TenantPlan, 'purple' | 'blue' | 'emerald'> = {
+const PLAN_COLORS: Record<string, 'purple' | 'blue' | 'emerald'> = {
   ENTERPRISE: 'purple',
   PROFESSIONAL: 'blue',
   STARTER: 'emerald',
 };
+const planColor = (code: TenantPlan) => PLAN_COLORS[code] ?? 'blue';
+const planPriceLabel = (p: Plan) => (p.priceMonthly == null ? 'Custom price' : `${formatINR(p.priceMonthly)} / outlet / mo`);
 
 const statusColor: Record<TenantStatus, 'emerald' | 'amber' | 'red' | 'slate'> = {
   ACTIVE: 'emerald',
@@ -106,6 +94,8 @@ export default function SuperAdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<SaTab>('overview');
   const [search, setSearch] = useState('');
   const [tenantList, setTenantList] = useState<LiveTenant[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const planName = (code: TenantPlan) => plans.find((p) => p.code === code)?.name ?? code;
   const [auditFeed, setAuditFeed] = useState<LivePlatformAuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -120,8 +110,9 @@ export default function SuperAdminDashboardPage() {
 
   async function reload() {
     try {
-      const [tenants, logs] = await Promise.all([listTenants(), listPlatformAuditLogs()]);
+      const [tenants, logs, planList] = await Promise.all([listTenants(), listPlatformAuditLogs(), listPlans()]);
       setTenantList(tenants);
+      setPlans(planList);
       setAuditFeed(logs.slice(0, 12));
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load platform data from the server', 'danger');
@@ -149,13 +140,13 @@ export default function SuperAdminDashboardPage() {
   const arpu = tenantList.length ? Math.round(totalMRR / tenantList.length) : 0;
 
   const mrrByTier = useMemo(() => {
-    const tiers: TenantPlan[] = ['ENTERPRISE', 'PROFESSIONAL', 'STARTER'];
+    const tiers: TenantPlan[] = plans.map((p) => p.code);
     return tiers.map((plan) => {
       const mrr = tenantList.filter((t) => t.plan === plan).reduce((sum, t) => sum + t.monthlyBilling, 0);
       const pct = totalMRR ? Math.round((mrr / totalMRR) * 100) : 0;
       return { plan, mrr, pct };
     });
-  }, [tenantList, totalMRR]);
+  }, [tenantList, totalMRR, plans]);
 
   const planSubscriberCount = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -172,16 +163,16 @@ export default function SuperAdminDashboardPage() {
       (t) =>
         t.organizationName.toLowerCase().includes(q) ||
         tenantDomain(t).toLowerCase().includes(q) ||
-        planLabels[t.plan].toLowerCase().includes(q),
+        t.planName.toLowerCase().includes(q),
     );
   }, [tenantList, search]);
 
-  const tierBarClass: Record<TenantPlan, string> = {
+  const tierBarClass: Record<string, string> = {
     ENTERPRISE: 'bg-gradient-to-r from-purple-600 to-indigo-600',
     PROFESSIONAL: 'bg-gradient-to-r from-blue-600 to-cyan-500',
     STARTER: 'bg-gradient-to-r from-emerald-500 to-teal-400',
   };
-  const tierTextClass: Record<TenantPlan, string> = {
+  const tierTextClass: Record<string, string> = {
     ENTERPRISE: 'text-purple-600',
     PROFESSIONAL: 'text-blue-600',
     STARTER: 'text-emerald-600',
@@ -206,7 +197,7 @@ export default function SuperAdminDashboardPage() {
   function exportSaasCsv() {
     let csv = 'Tenant Name,Subdomain,Subscription Plan,Store Count,Monthly Billing (INR),Status\n';
     tenantList.forEach((t) => {
-      csv += `"${t.organizationName}","${tenantDomain(t)}","${planLabels[t.plan]}",${t.storesUsed},${t.monthlyBilling},${statusLabels[t.status]}\n`;
+      csv += `"${t.organizationName}","${tenantDomain(t)}","${t.planName}",${t.storesUsed},${t.monthlyBilling},${statusLabels[t.status]}\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -271,7 +262,7 @@ export default function SuperAdminDashboardPage() {
     {
       header: 'Plan',
       accessorKey: 'plan',
-      cell: ({ row }) => <Badge color={planColor[row.original.plan]}>{planLabels[row.original.plan]}</Badge>,
+      cell: ({ row }) => <Badge color={planColor(row.original.plan)}>{row.original.planName}</Badge>,
     },
     {
       header: 'Outlets',
@@ -373,12 +364,12 @@ export default function SuperAdminDashboardPage() {
                 <div key={plan} className="space-y-2">
                   <div className="flex justify-between text-xs font-bold">
                     <span className="text-slate-700 dark:text-slate-300">
-                      {planLabels[plan]} ({formatCompactINR(mrr)} MRR)
+                      {planName(plan)} ({formatCompactINR(mrr)} MRR)
                     </span>
-                    <span className={tierTextClass[plan]}>{pct}% of Total MRR</span>
+                    <span className={tierTextClass[plan] ?? 'text-blue-600'}>{pct}% of Total MRR</span>
                   </div>
                   <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div className={`h-full rounded-full ${tierBarClass[plan]}`} style={{ width: `${pct}%` }} />
+                    <div className={`h-full rounded-full ${tierBarClass[plan] ?? 'bg-blue-600'}`} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               ))}
@@ -502,26 +493,23 @@ export default function SuperAdminDashboardPage() {
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Pospe SaaS Pricing Tiers &amp; Feature Matrix</h3>
               <p className="text-xs text-slate-400">Configure tenant feature entitlements, store limits, and monthly recurring price tiers.</p>
             </div>
-            <button
-              onClick={() => showToast('SaaS Tier Editor Modal opened', 'info')}
-              className="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-md"
-            >
-              + Add New Plan Tier
-            </button>
+            <Link to="/superadmin/subscriptions" className="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-md">
+              Manage plans
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PLAN_CATALOG.map((p) => (
+            {plans.map((p) => (
               <div
-                key={p.id}
+                key={p.code}
                 className="glass-card p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-4 hover:border-purple-500/50 transition"
               >
                 <div className="space-y-3">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-500/10 text-purple-600 border border-purple-500/20">{p.badge}</span>
+                  {p.badge && <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-500/10 text-purple-600 border border-purple-500/20">{p.badge}</span>}
                   <h3 className="text-lg font-black text-slate-900 dark:text-white">{p.name}</h3>
-                  <p className="text-2xl font-black text-purple-600 font-mono">{formatINR(planMonthlyPrice[p.code])} / mo</p>
+                  <p className="text-2xl font-black text-purple-600 font-mono">{planPriceLabel(p)}</p>
                   <ul className="space-y-2 pt-2 text-xs text-slate-600 dark:text-slate-300">
-                    {p.features.map((f) => (
+                    {p.bullets.map((f) => (
                       <li key={f} className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" /> {f}
                       </li>
@@ -530,12 +518,9 @@ export default function SuperAdminDashboardPage() {
                 </div>
                 <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-400">{planSubscriberCount[p.code] ?? 0} Active Subscribers</span>
-                  <button
-                    onClick={() => showToast(`Editing plan limits for ${p.name}`, 'info')}
-                    className="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-sm"
-                  >
+                  <Link to="/superadmin/subscriptions" className="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-sm">
                     Configure
-                  </button>
+                  </Link>
                 </div>
               </div>
             ))}
@@ -588,12 +573,12 @@ export default function SuperAdminDashboardPage() {
           <Select
             label="Subscription Plan"
             value={formPlan}
-            onChange={(e) => setFormPlan(e.target.value as TenantPlan)}
-            options={[
-              { value: 'ENTERPRISE', label: `Enterprise Ultimate (${formatINR(planMonthlyPrice.ENTERPRISE)}/mo)` },
-              { value: 'PROFESSIONAL', label: `Pro Business Retail (${formatINR(planMonthlyPrice.PROFESSIONAL)}/mo)` },
-              { value: 'STARTER', label: `Starter POS Single (${formatINR(planMonthlyPrice.STARTER)}/mo)` },
-            ]}
+            onChange={(e) => {
+              const next = plans.find((p) => p.code === e.target.value);
+              setFormPlan(e.target.value);
+              if (next) setFormStoresLimit(next.maxOutlets == null ? '9999' : String(next.maxOutlets));
+            }}
+            options={plans.map((p) => ({ value: p.code, label: `${p.name} (${planPriceLabel(p)})` }))}
           />
           <Input label="Store Outlets Limit" type="number" value={formStoresLimit} onChange={(e) => setFormStoresLimit(e.target.value)} />
         </div>

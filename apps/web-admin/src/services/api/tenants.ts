@@ -1,7 +1,8 @@
 import { apiClient } from './client';
 import { useAuthStore } from '../../store/useAuthStore';
 
-export type TenantPlan = 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE';
+/** A plan code from Super Admin -> Subscriptions (STARTER, PROFESSIONAL, ENTERPRISE, or one the admin added). */
+export type TenantPlan = string;
 export type TenantStatus = 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED';
 export type TenantRegion = 'MUMBAI' | 'VIRGINIA' | 'FRANKFURT';
 export type PaymentGateway = 'RAZORPAY' | 'STRIPE';
@@ -12,6 +13,7 @@ export interface LiveTenant {
   organizationName: string;
   subdomain: string;
   plan: TenantPlan;
+  planName: string;
   status: TenantStatus;
   storesUsed: number;
   storesLimit: number;
@@ -30,6 +32,7 @@ interface ApiTenant {
   name: string;
   slug: string;
   plan: TenantPlan;
+  planName: string;
   status: TenantStatus;
   storesUsed: number;
   storesLimit: number;
@@ -91,6 +94,7 @@ function toLiveTenant(t: ApiTenant): LiveTenant {
     organizationName: t.name,
     subdomain: t.slug,
     plan: t.plan,
+    planName: t.planName,
     status: t.status,
     storesUsed: t.storesUsed,
     storesLimit: t.storesLimit,
