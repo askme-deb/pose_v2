@@ -47,6 +47,7 @@ import {
   RbacPermissions,
   RbacModuleKey,
   RbacAction,
+  AppMenuKey,
 } from '../../services/api/rbac';
 import { listBranches, LiveBranch } from '../../services/api/businessProfile';
 import { formatDateTime } from '../../utils/format';
@@ -75,7 +76,7 @@ const rbacModules: RbacModuleMeta[] = [
     matrixLabel: 'POS Billing Terminal & Checkout',
     drawerLabel: 'POS Billing Terminal',
     drawerGroup: 'Sales & Checkout',
-    actionLabels: { view: 'View POS', create: 'Create Invoice', edit: 'Hold / Recall', delete: 'Void Invoice', approve: 'Discount Override', export: 'Export Receipts' },
+    actionLabels: { view: 'View POS', create: 'Create Invoice', edit: 'Change Prices', delete: 'Void Invoice', approve: 'Refund Bills', export: 'Export Receipts' },
   },
   {
     key: 'inventory',
@@ -83,7 +84,7 @@ const rbacModules: RbacModuleMeta[] = [
     matrixLabel: 'Inventory Catalog & Stock Control',
     drawerLabel: 'Inventory Catalog & Stock',
     drawerGroup: 'Products & Suppliers',
-    actionLabels: { view: 'View Products', create: 'Add New SKU', edit: 'Edit Prices', delete: 'Delete Product', approve: 'Stock Adjust', export: 'Export Catalog' },
+    actionLabels: { view: 'View Products', create: 'Record Purchases', edit: 'Manage Products & Stock', delete: 'Delete Product', approve: 'Stock Adjust', export: 'Export Catalog' },
   },
   {
     key: 'finance',
@@ -91,7 +92,7 @@ const rbacModules: RbacModuleMeta[] = [
     matrixLabel: 'GST Tax Filing & Sales Accounting',
     drawerLabel: 'Finance & GST Tax Suite',
     drawerGroup: 'Accounting & Filings',
-    actionLabels: { view: 'View GST', create: 'File Returns', edit: 'Ledger Edit', delete: 'Void Ledger', approve: 'Tax Approval', export: 'Export Financials' },
+    actionLabels: { view: 'Store Sales & Reports', create: 'Manage Payments', edit: 'Ledger Edit', delete: 'Void Ledger', approve: 'Tax Approval', export: 'Export Financials' },
   },
   {
     key: 'crm',
@@ -99,9 +100,20 @@ const rbacModules: RbacModuleMeta[] = [
     matrixLabel: 'Customer CRM & Loyalty Rewards',
     drawerLabel: 'CRM & Loyalty Rewards',
     drawerGroup: 'Customer Profiles',
-    actionLabels: { view: 'View CRM', create: 'Add Customer', edit: 'Edit Points', delete: 'Delete Member', approve: 'VIP Upgrade', export: 'Export Contacts' },
+    actionLabels: { view: 'View CRM', create: 'Add Customer', edit: 'Manage Sales', delete: 'Delete Member', approve: 'VIP Upgrade', export: 'Export Contacts' },
   },
 ];
+
+/** The mobile app's Account menu. Offline queue is always there: it shows unsynced sales. */
+const appMenuItems: { key: AppMenuKey; label: string; hint: string }[] = [
+  { key: 'transactions', label: 'Transactions', hint: 'Daily takings by payment mode' },
+  { key: 'report', label: 'Report', hint: 'Report downloads' },
+  { key: 'userReport', label: 'User Report', hint: 'Sign-ins and sign-outs' },
+  { key: 'support', label: 'Support', hint: 'Send a problem' },
+  { key: 'printer', label: 'Receipt printer', hint: 'Printer setup' },
+  { key: 'terminal', label: 'Terminal', hint: 'Device name and theme' },
+];
+const appMenuOn = (p: RbacPermissions, key: AppMenuKey) => p.mobile?.[key] !== false;
 
 const accessScopeOptions = [
   { value: 'Global System Wide', label: 'Global System Wide' },
@@ -144,7 +156,7 @@ const defaultNewRolePermissions: RbacPermissions = {
 };
 
 function clonePermissions(p: RbacPermissions): RbacPermissions {
-  return { pos: { ...p.pos }, inventory: { ...p.inventory }, finance: { ...p.finance }, crm: { ...p.crm } };
+  return { pos: { ...p.pos }, inventory: { ...p.inventory }, finance: { ...p.finance }, crm: { ...p.crm }, mobile: { ...p.mobile } };
 }
 
 interface RoleFormState {
@@ -338,6 +350,10 @@ export default function UserRolesPage() {
     setRoleForm((f) => ({ ...f, permissions: { ...f.permissions, [moduleKey]: { ...f.permissions[moduleKey], [action]: checked } } }));
   }
 
+  function toggleFormAppMenu(key: AppMenuKey, checked: boolean) {
+    setRoleForm((f) => ({ ...f, permissions: { ...f.permissions, mobile: { ...f.permissions.mobile, [key]: checked } } }));
+  }
+
   async function handleSaveRole(e: FormEvent) {
     e.preventDefault();
     const title = roleForm.title.trim();
@@ -406,6 +422,21 @@ export default function UserRolesPage() {
       showToast(`Updated ${role.title}: ${moduleKey.toUpperCase()} > ${action.toUpperCase()} set to ${checked ? 'Allowed' : 'Revoked'}`, 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not update permission', 'danger');
+      await reload();
+    }
+  }
+
+  async function handleToggleAppMenu(roleId: string, key: AppMenuKey, checked: boolean) {
+    const role = rolesState.find((r) => r.id === roleId);
+    if (!role) return;
+    const nextPermissions = { ...role.permissions, mobile: { ...role.permissions.mobile, [key]: checked } };
+    setRolesState((prev) => prev.map((r) => (r.id === roleId ? { ...r, permissions: nextPermissions } : r)));
+    try {
+      await updateRole(roleId, { permissions: nextPermissions });
+      const label = appMenuItems.find((i) => i.key === key)?.label ?? key;
+      showToast(`Mobile app: ${label} is ${checked ? 'shown to' : 'hidden from'} ${role.title}`, 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not update the mobile app menu', 'danger');
       await reload();
     }
   }
@@ -872,6 +903,7 @@ export default function UserRolesPage() {
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 font-mono">
                             {action.toUpperCase()}
                           </span>
+                          <span className="text-[11px] text-slate-400 font-medium">{mod.actionLabels[action]}</span>
                         </div>
                       </td>
                       {rolesState.map((role) => {
@@ -895,6 +927,47 @@ export default function UserRolesPage() {
                     </tr>
                   )),
                 )}
+                <tr>
+                  <td colSpan={rolesState.length + 1} className="pt-6 pb-2 px-4">
+                    <div className="text-sm font-extrabold text-slate-900 dark:text-white">📱 Mobile App Menu</div>
+                    <div className="text-xs text-slate-400">
+                      Choose which options each role sees in the mobile app. Changes reach phones within about 15 minutes, or at the next sign-in.
+                    </div>
+                  </td>
+                </tr>
+                <tr className="text-[12px] uppercase tracking-wider text-slate-400 font-extrabold bg-slate-50/50 dark:bg-slate-900/50">
+                  <th className="py-3 px-4">App option</th>
+                  {rolesState.map((r) => (
+                    <th key={r.id} className="py-3 px-4 whitespace-nowrap">
+                      {r.title}
+                    </th>
+                  ))}
+                </tr>
+                {appMenuItems.map((item) => (
+                  <tr key={item.key} className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition">
+                    <td className="py-2.5 px-4 font-bold text-slate-800 dark:text-slate-200">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs">{item.label}</span>
+                        <span className="text-[11px] text-slate-400 font-medium">{item.hint}</span>
+                      </div>
+                    </td>
+                    {rolesState.map((role) => (
+                      <td key={role.id} className="py-2.5 px-4">
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            aria-label={`${item.label} in the mobile app for ${role.title}`}
+                            checked={appMenuOn(role.permissions, item.key)}
+                            disabled={role.code === 'ROLE_SUPER_ADMIN' || !canManage}
+                            onChange={(e) => handleToggleAppMenu(role.id, item.key, e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all dark:after:border-slate-600 peer-checked:bg-teal-600 peer-disabled:opacity-50" />
+                        </label>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -1049,6 +1122,22 @@ export default function UserRolesPage() {
                   </div>
                 </div>
               ))}
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                  <span>📱 Mobile App Menu</span>
+                  <span className="text-[11px] text-slate-400 font-normal">Shown in the app</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {appMenuItems.map((item) => (
+                    <Checkbox
+                      key={item.key}
+                      label={item.label}
+                      checked={appMenuOn(roleForm.permissions, item.key)}
+                      onChange={(e) => toggleFormAppMenu(item.key, e.target.checked)}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </form>

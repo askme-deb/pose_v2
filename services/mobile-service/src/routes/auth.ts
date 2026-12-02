@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { effectivePermissions, requireAuth, requirePermission, HttpError, tenantIdOf, isFrontline, type AuthedUser, type Role } from '@pospe/permissions';
+import { effectivePermissions, hiddenAppMenu, requireAppMenu, requireAuth, requirePermission, HttpError, tenantIdOf, isFrontline, type AuthedUser, type Role } from '@pospe/permissions';
 import { prisma, ctxOf, storeScope, LOCK_TTL_MS } from '../lib/prisma';
 
 export const publicRouter = Router();
@@ -85,6 +85,7 @@ publicRouter.post('/login', async (req, res) => {
     rbacRoleId: user.rbacRoleId,
     storeId: user.storeId,
     perms: effectivePermissions(role, user.rbacRole?.permissions),
+    appHidden: hiddenAppMenu(role, user.rbacRole?.permissions),
     typ: 'access',
     ...(serialNumber ? { dev: serialNumber } : {}),
   };
@@ -228,7 +229,7 @@ router.post('/add-pos-details', (req, res, next) => (req.authUser?.role === 'sto
   res.json({ status: true, message: 'POS device connected' });
 });
 
-router.get('/get-login-logs', async (req, res) => {
+router.get('/get-login-logs', requireAppMenu('userReport'), async (req, res) => {
   const { tenantId, storeId, userId } = await ctxOf(req);
   const logs = await prisma.loginLog.findMany({
     // Cashiers see their own sign-ins, not other staff's.
@@ -248,7 +249,7 @@ const supportInput = z.object({
 
 // Support requests land in the business's audit log (web portal and the
 // owner section's Audit log), tagged so they're easy to find.
-router.post('/support-request', async (req, res) => {
+router.post('/support-request', requireAppMenu('support'), async (req, res) => {
   const body = supportInput.parse(req.body);
   const { tenantId, storeId, userId } = await ctxOf(req);
   const [user, store] = await Promise.all([

@@ -4,6 +4,7 @@ export {
   requireAuth,
   requirePermission,
   requireAnyPermission,
+  requireAppMenu,
   signInternalToken,
   verifyToken,
   userHasPermission,

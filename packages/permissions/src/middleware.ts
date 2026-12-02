@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { hasPermission, listHasPermission, type Role } from './roles';
+import { hasPermission, listHasPermission, type AppMenuItem, type Role } from './roles';
 
 export interface AuthedUser {
   sub: string;
@@ -12,6 +12,8 @@ export interface AuthedUser {
   // Effective permissions from the tenant's RBAC matrix, computed when the
   // token was issued. Absent on older tokens — falls back to the role map.
   perms?: string[];
+  // Mobile app options switched off for the user's role (absent = none).
+  appHidden?: string[];
   // Only 'access' tokens authenticate API calls. Every other JWT signed with
   // the same secret (2FA-pending, password reset, ...) carries a different
   // `typ`/`purpose` and must be rejected here.
@@ -104,6 +106,16 @@ export function requireAnyPermission(...permissions: string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!permissions.some((p) => userHasPermission(req.authUser, p))) {
       return res.status(403).json({ error: `Missing required permission: ${permissions.join(' or ')}` });
+    }
+    next();
+  };
+}
+
+/** 403s when the mobile app option `item` is switched off for the caller's role. */
+export function requireAppMenu(item: AppMenuItem) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (req.authUser?.appHidden?.includes(item)) {
+      return res.status(403).json({ error: 'This option is switched off for your role. Ask your manager.' });
     }
     next();
   };

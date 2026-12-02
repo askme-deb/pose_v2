@@ -2,8 +2,8 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import type { Request, Response } from 'express';
-import { effectivePermissions, hasPermission, listHasPermission } from './roles';
-import { requirePermission, signInternalToken, tenantIdOf, verifyToken, type AuthedUser } from './middleware';
+import { effectivePermissions, hasPermission, hiddenAppMenu, listHasPermission } from './roles';
+import { requireAppMenu, requirePermission, signInternalToken, tenantIdOf, verifyToken, type AuthedUser } from './middleware';
 
 const SECRET = 'test-secret';
 
@@ -100,4 +100,26 @@ test('requirePermission uses the token perms claim when present', () => {
   assert.equal(run({ role: 'store_manager', perms: ['billing:view'] }), 403);
   assert.equal(run({ role: 'store_manager' }), 200); // legacy token: role map
   assert.equal(run({}), 403);
+});
+
+test('mobile app menu: on unless switched off, never for owners', () => {
+  assert.deepEqual(hiddenAppMenu('cashier', matrix()), []);
+  assert.deepEqual(hiddenAppMenu('cashier', null), []);
+  const off = { ...matrix(), mobile: { transactions: false, report: true, printer: false, unknown: false } };
+  assert.deepEqual(hiddenAppMenu('cashier', off), ['transactions', 'printer']);
+  assert.deepEqual(hiddenAppMenu('tenant_owner', off), []);
+  // The switches don't disturb the permission matrix itself.
+  assert.deepEqual(effectivePermissions('cashier', off), effectivePermissions('cashier', matrix()));
+});
+
+test('requireAppMenu refuses only what is switched off', () => {
+  const run = (user?: Partial<AuthedUser>) => {
+    let status = 200;
+    const res = { status: (s: number) => ((status = s), { json: () => undefined }) } as unknown as Response;
+    requireAppMenu('report')({ authUser: user } as Request, res, () => undefined);
+    return status;
+  };
+  assert.equal(run({ role: 'cashier', appHidden: ['report'] }), 403);
+  assert.equal(run({ role: 'cashier', appHidden: ['printer'] }), 200);
+  assert.equal(run({ role: 'cashier' }), 200);
 });

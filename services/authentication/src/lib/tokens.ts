@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { effectivePermissions, type AuthedUser, type Role } from '@pospe/permissions';
+import { effectivePermissions, hiddenAppMenu, type AuthedUser, type Role } from '@pospe/permissions';
 
 // Prisma's UserRole enum -> the lowercase Role union the frontend/permissions
 // package expects. Shared by every login route and by registration, which
@@ -64,6 +64,7 @@ export function issueTokens(user: TokenSubject, session: SessionOptions = {}) {
     rbacRoleId: user.rbacRoleId,
     storeId: user.storeId,
     perms: effectivePermissions(role, user.rbacRole?.permissions),
+    appHidden: hiddenAppMenu(role, user.rbacRole?.permissions),
     typ: 'access',
   };
   const token = jwt.sign(payload, jwtSecret, {

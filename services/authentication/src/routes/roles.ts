@@ -20,6 +20,18 @@ const permissionsSchema = z.object({
   inventory: permissionSetSchema,
   finance: permissionSetSchema,
   crm: permissionSetSchema,
+  // Mobile app options per role (see APP_MENU_ITEMS); a missing one is on.
+  mobile: z
+    .object({
+      transactions: z.boolean(),
+      report: z.boolean(),
+      userReport: z.boolean(),
+      support: z.boolean(),
+      printer: z.boolean(),
+      terminal: z.boolean(),
+    })
+    .partial()
+    .optional(),
 });
 
 const roleInput = z.object({
@@ -102,6 +114,10 @@ router.put('/roles/:id', requirePermission('user:manage'), async (req, res) => {
   const existing = await prisma.rbacRole.findFirst({ where: { id: req.params.id, tenantId } });
   if (!existing) return res.status(404).json({ error: 'Role not found' });
 
+  // A client that doesn't know the mobile switches must not turn them all back on.
+  const savedMobile = (existing.permissions as { mobile?: z.infer<typeof permissionsSchema>['mobile'] } | null)?.mobile;
+  if (parsed.data.permissions && !parsed.data.permissions.mobile && savedMobile) parsed.data.permissions.mobile = savedMobile;
+
   const role = await prisma.rbacRole.update({ where: { id: req.params.id }, data: parsed.data });
   await logAudit(tenantId, actor, 'ROLE_MODIFIED', `Updated role ${role.title} (${role.code})`, 'MEDIUM', req.ip);
   res.json(role);
@@ -128,6 +144,7 @@ router.post('/roles/grant-all-read', requirePermission('user:manage'), async (re
     roles.map((r) => {
       const perms = r.permissions as unknown as z.infer<typeof permissionsSchema>;
       const updated = {
+        ...perms,
         pos: { ...perms.pos, view: true },
         inventory: { ...perms.inventory, view: true },
         finance: { ...perms.finance, view: true },

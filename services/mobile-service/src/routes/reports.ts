@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { requireAnyPermission, isFrontline, HttpError } from '@pospe/permissions';
+import { requireAnyPermission, requireAppMenu, isFrontline, HttpError } from '@pospe/permissions';
 import { prisma, ctxOf } from '../lib/prisma';
 import { ddmmyyyyHhmm, num, rangeFor, round2, titleCaseMethod, ymd } from '../lib/util';
 
@@ -56,12 +56,12 @@ function readToken(token: string): LinkPayload | null {
   }
 }
 
-router.get('/get-report-list', canDownload, (req, res) => {
+router.get('/get-report-list', canDownload, requireAppMenu('report'), (req, res) => {
   const own = isFrontline(req.authUser);
   res.json({ data: { reports_list: own ? REPORTS.filter((r) => OWN_SALES_REPORTS.has(r.id)) : REPORTS } });
 });
 
-router.get('/get-report-excel-link', canDownload, async (req, res) => {
+router.get('/get-report-excel-link', canDownload, requireAppMenu('report'), async (req, res) => {
   const ctx = await ctxOf(req);
   const id = Number(req.query.id);
   const filter = typeof req.query.filter === 'string' ? req.query.filter : 'today';

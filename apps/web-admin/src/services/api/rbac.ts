@@ -4,7 +4,9 @@ import { useAuthStore } from '../../store/useAuthStore';
 export type RbacModuleKey = 'pos' | 'inventory' | 'finance' | 'crm';
 export type RbacAction = 'view' | 'create' | 'edit' | 'delete' | 'approve' | 'export';
 export type ModulePermissionSet = Record<RbacAction, boolean>;
-export type RbacPermissions = Record<RbacModuleKey, ModulePermissionSet>;
+/** Options of the mobile app a role can have switched off; a missing one is on. */
+export type AppMenuKey = 'transactions' | 'report' | 'userReport' | 'support' | 'printer' | 'terminal';
+export type RbacPermissions = Record<RbacModuleKey, ModulePermissionSet> & { mobile?: Partial<Record<AppMenuKey, boolean>> };
 
 export interface LiveRole {
   id: string;

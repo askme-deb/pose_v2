@@ -87,3 +87,19 @@ export function effectivePermissions(role: Role, matrix: unknown): string[] {
   }
   return [...result];
 }
+
+// ---------- Mobile app menu (Roles & Security page) ----------
+
+/** Options of the mobile app that a business can switch off per role. */
+export const APP_MENU_ITEMS = ['transactions', 'report', 'userReport', 'support', 'printer', 'terminal'] as const;
+export type AppMenuItem = (typeof APP_MENU_ITEMS)[number];
+
+/**
+ * What the role's `mobile` switches turn off. A missing switch is on, so
+ * roles saved before this existed keep every option. Owners always see all.
+ */
+export function hiddenAppMenu(role: Role, matrix: unknown): AppMenuItem[] {
+  if (role === 'tenant_owner' || role === 'super_admin') return [];
+  const mobile = (matrix as { mobile?: Record<string, unknown> } | null | undefined)?.mobile;
+  return mobile ? APP_MENU_ITEMS.filter((item) => mobile[item] === false) : [];
+}

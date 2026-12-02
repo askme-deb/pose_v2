@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requirePermission, isFrontline } from '@pospe/permissions';
+import { requireAppMenu, requirePermission, isFrontline } from '@pospe/permissions';
 import { prisma, ctxOf } from '../lib/prisma';
 import { ddmmyyyy, ddmmyyyyHhmm, dayEnd, dayStart, monthName, num, rangeFor, round2, titleCaseMethod, weekdayName } from '../lib/util';
 
@@ -62,7 +62,7 @@ router.get('/dashboard', canViewReports, async (req, res) => {
   });
 });
 
-router.get('/get-date-wise-total-payment', async (req, res) => {
+router.get('/get-date-wise-total-payment', requireAppMenu('transactions'), async (req, res) => {
   const ctx = await ctxOf(req);
   const start = q(req.query.start_date) ? dayStart(String(req.query.start_date)) : null;
   const end = q(req.query.end_date) ? dayStart(String(req.query.end_date)) : null;
@@ -91,7 +91,7 @@ router.get('/get-date-wise-total-payment', async (req, res) => {
   res.json({ transactions: [...days.entries()].map(([order_date, d]) => ({ order_date, ...d })) });
 });
 
-router.get('/get-transaction-details', async (req, res) => {
+router.get('/get-transaction-details', requireAppMenu('transactions'), async (req, res) => {
   const ctx = await ctxOf(req);
   const day = q(req.query.date) ? dayStart(String(req.query.date)) : null;
   if (!day) return res.status(400).json({ status: false, message: 'A valid date (DD-MM-YYYY) is required' });
