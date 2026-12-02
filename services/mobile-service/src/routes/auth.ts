@@ -147,17 +147,29 @@ router.post('/add-vendor', async (req, res) => {
 
 router.get('/get-user-data', async (req, res) => {
   const { tenantId, userId, storeId } = await ctxOf(req);
-  const [user, store, profile] = await Promise.all([
+  const [user, store, profile, lastLogin] = await Promise.all([
     prisma.user.findFirstOrThrow({ where: { id: userId, tenantId } }),
     prisma.store.findFirstOrThrow({ where: { id: storeId, tenantId } }),
     prisma.tenantProfile.findUnique({ where: { tenantId } }),
+    // This person's own latest sign-in (Profile page).
+    prisma.loginLog.findFirst({ where: { tenantId, userId }, orderBy: { loginAt: 'desc' } }),
   ]);
   const [first, ...rest] = user.name.split(' ');
   const pos = { prod_app_key: store.posAppKey ?? '', merchant_name: store.posMerchantName ?? '', pos_number: store.posNumber ?? '' };
   const logo = profile?.logoUrl ? (profile.logoUrl.startsWith('http') ? profile.logoUrl : `${publicBase()}${profile.logoUrl}`) : '';
   res.json({
     data: {
-      data: { name: user.name, first_name: first, last_name: rest.join(' '), email: user.email, phone: user.phone ?? '', ...pos },
+      data: {
+        name: user.name,
+        first_name: first,
+        last_name: rest.join(' '),
+        email: user.email,
+        phone: user.phone ?? '',
+        joined_at: user.createdAt,
+        last_login_at: lastLogin?.loginAt ?? null,
+        last_login_device: lastLogin?.model ?? '',
+        ...pos,
+      },
       profile_image: '',
       vendor: {
         image_url: logo,
