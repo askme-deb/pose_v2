@@ -14,6 +14,7 @@ import authRouter from './routes/auth';
 import registerRouter from './routes/register';
 import twoFactorRouter from './routes/twoFactor';
 import passwordRouter from './routes/password';
+import planRouter from './routes/plan';
 
 process.env.SERVICE_NAME = process.env.SERVICE_NAME || 'authentication';
 installAsyncErrorHandling();
@@ -44,6 +45,7 @@ app.use('/', rolesRouter);
 app.use('/', usersRouter);
 app.use('/', tenantOwnerRouter);
 app.use('/', auditLogsRouter);
+app.use('/', planRouter);
 
 app.use(errorHandler);
 

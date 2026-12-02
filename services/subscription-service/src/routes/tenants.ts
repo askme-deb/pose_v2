@@ -1,15 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { UNLIMITED_OUTLETS } from '@pospe/permissions';
 import { prisma } from '../lib/prisma';
 import { logAudit, actorOf } from '../lib/audit';
 
 const router = Router();
-
-const PLAN_PRICING: Record<string, number> = {
-  STARTER: 14999,
-  PROFESSIONAL: 49999,
-  ENTERPRISE: 149999,
-};
 
 const tenantInput = z.object({
   organizationName: z.string().min(1),
@@ -19,21 +14,35 @@ const tenantInput = z.object({
     .regex(/^[a-z0-9-]+$/, 'Subdomain may only contain lowercase letters, numbers, and hyphens'),
   ownerName: z.string().min(1),
   ownerEmail: z.string().email(),
-  plan: z.enum(['STARTER', 'PROFESSIONAL', 'ENTERPRISE']),
+  // A plan code from Super Admin -> Subscriptions.
+  plan: z.string().trim().min(1),
   storesLimit: z.number().int().positive().optional(),
   storageLimitGB: z.number().int().positive().optional(),
   region: z.enum(['MUMBAI', 'VIRGINIA', 'FRANKFURT']).optional(),
   dbStrategy: z.enum(['dedicated', 'shared']).optional(),
 });
 
-function withComputed<T extends { plan: string; _count: { stores: number } }>(t: T) {
-  const { _count, ...rest } = t;
-  return { ...rest, storesUsed: _count.stores, monthlyBilling: PLAN_PRICING[t.plan] ?? 0 };
+// Every tenant read includes what the plan costs and the outlet count.
+const withPlan = { _count: { select: { stores: true } }, planInfo: { select: { name: true, priceMonthly: true } } } as const;
+
+/** Monthly bill: the plan's per-outlet price x outlets (at least one). Custom-priced plans show 0. */
+function withComputed<T extends { _count: { stores: number }; planInfo: { name: string; priceMonthly: number | null } }>(t: T) {
+  const { _count, planInfo, ...rest } = t;
+  return {
+    ...rest,
+    planName: planInfo.name,
+    storesUsed: _count.stores,
+    monthlyBilling: (planInfo.priceMonthly ?? 0) * Math.max(1, _count.stores),
+  };
+}
+
+async function findPlan(code: string) {
+  return prisma.plan.findUnique({ where: { code }, select: { code: true, name: true, maxOutlets: true } });
 }
 
 router.get('/tenants', async (_req, res) => {
   const tenants = await prisma.tenant.findMany({
-    include: { _count: { select: { stores: true } } },
+    include: withPlan,
     orderBy: { createdAt: 'desc' },
   });
   res.json(tenants.map(withComputed));
@@ -47,6 +56,8 @@ router.post('/tenants', async (req, res) => {
 
   const existing = await prisma.tenant.findUnique({ where: { slug: subdomain } });
   if (existing) return res.status(409).json({ error: 'A tenant with this subdomain already exists' });
+  const planRow = await findPlan(plan);
+  if (!planRow) return res.status(400).json({ error: `Unknown plan ${plan}` });
 
   const tenant = await prisma.tenant.create({
     data: {
@@ -56,13 +67,13 @@ router.post('/tenants', async (req, res) => {
       ownerEmail,
       plan,
       status: 'ACTIVE',
-      storesLimit: storesLimit ?? 10,
+      storesLimit: storesLimit ?? planRow.maxOutlets ?? UNLIMITED_OUTLETS,
       storageUsedGB: 5,
       storageLimitGB: storageLimitGB ?? 250,
       region: region ?? 'MUMBAI',
       dbInstancePod: dbStrategy === 'shared' ? `pg-shared-schema-${subdomain}` : `pg-pod-${subdomain}-01`,
     },
-    include: { _count: { select: { stores: true } } },
+    include: withPlan,
   });
   await logAudit(tenant.id, actor, 'TENANT_PROVISIONED', `Provisioned tenant ${tenant.name} (${tenant.slug}.pospe.com)`, 'MEDIUM', req.ip);
 
@@ -94,6 +105,11 @@ router.put('/tenants/:id', async (req, res) => {
 
   const { organizationName, subdomain, ownerName, ownerEmail, plan, storesLimit, storageLimitGB, region, dbStrategy } = parsed.data;
   const planChanged = plan && plan !== existing.plan;
+  const planRow = planChanged ? await findPlan(plan) : null;
+  if (planChanged && !planRow) return res.status(400).json({ error: `Unknown plan ${plan}` });
+  // A new plan brings its outlet limit, unless the admin also typed a different one.
+  const nextStoresLimit =
+    planRow && (storesLimit === undefined || storesLimit === existing.storesLimit) ? planRow.maxOutlets ?? UNLIMITED_OUTLETS : storesLimit;
 
   const tenant = await prisma.tenant.update({
     where: { id: req.params.id },
@@ -103,7 +119,7 @@ router.put('/tenants/:id', async (req, res) => {
       ownerName,
       ownerEmail,
       plan,
-      storesLimit,
+      storesLimit: nextStoresLimit,
       storageLimitGB,
       region,
       dbInstancePod:
@@ -113,11 +129,11 @@ router.put('/tenants/:id', async (req, res) => {
             : `pg-pod-${subdomain}-01`
           : undefined,
     },
-    include: { _count: { select: { stores: true } } },
+    include: withPlan,
   });
 
   if (planChanged) {
-    await logAudit(tenant.id, actor, 'PLAN_UPGRADE', `Changed ${tenant.name} plan from ${existing.plan} to ${plan}`, 'MEDIUM', req.ip);
+    await logAudit(tenant.id, actor, 'PLAN_UPGRADE', `Changed ${tenant.name} plan from ${existing.plan} to ${planRow!.name} (${plan})`, 'MEDIUM', req.ip);
   } else {
     await logAudit(tenant.id, actor, 'TENANT_UPDATED', `Updated tenant record for ${tenant.name}`, 'LOW', req.ip);
   }
@@ -133,7 +149,7 @@ router.post('/tenants/:id/toggle-status', async (req, res) => {
   const tenant = await prisma.tenant.update({
     where: { id: req.params.id },
     data: { status: nextStatus },
-    include: { _count: { select: { stores: true } } },
+    include: withPlan,
   });
   await logAudit(tenant.id, actor, 'STATUS_CHANGED', `Set ${tenant.name} status to ${nextStatus}`, 'HIGH', req.ip);
   res.json(withComputed(tenant));

@@ -29,11 +29,12 @@
           <p class="reveal mt-5 text-lg text-ink-500">Pay per outlet. Free setup, data migration and staff training on every plan.</p>
           <div class="reveal mt-8 inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold shadow-soft">
             <button data-bill="m" class="bill-btn rounded-lg px-5 py-2">Monthly</button>
-            <button data-bill="y" class="bill-btn rounded-lg px-5 py-2">Yearly <span class="ml-1 rounded bg-mint-50 px-1.5 py-0.5 text-[10px] text-mint-600">Save 20%</span></button>
+            <button data-bill="y" class="bill-btn rounded-lg px-5 py-2">Yearly <span id="yearlySave" class="ml-1 rounded bg-mint-50 px-1.5 py-0.5 text-[10px] text-mint-600">Save 20%</span></button>
           </div>
         </div>
 
-        <div class="mt-14 grid gap-5 lg:grid-cols-3">
+        <!-- Static fallback; replaced by the plans from Super Admin -> Subscriptions when the API answers. -->
+        <div id="planCards" class="mt-14 grid gap-5 lg:grid-cols-3">
           <div class="reveal rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
             <h2 class="text-lg font-bold text-ink-950">Starter</h2><p class="mt-1 text-sm text-ink-500">For a single outlet getting started</p>
             <p class="mt-6"><span class="price text-5xl font-extrabold text-ink-950" data-m="999" data-y="799">₹999</span><span class="text-ink-400"> /outlet/mo</span></p>
@@ -83,7 +84,7 @@
         <div class="reveal mt-10 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-soft">
           <table class="w-full min-w-[560px] text-left text-sm">
             <thead class="bg-slate-50 text-ink-950">
-              <tr><th class="p-5 font-semibold">Feature</th><th class="p-5 text-center font-semibold">Starter</th><th class="p-5 text-center font-semibold text-brand-600">Growth</th><th class="p-5 text-center font-semibold">Enterprise</th></tr>
+              <tr id="compareHead"><th class="p-5 font-semibold">Feature</th><th class="p-5 text-center font-semibold">Starter</th><th class="p-5 text-center font-semibold text-brand-600">Growth</th><th class="p-5 text-center font-semibold">Enterprise</th></tr>
             </thead>
             <tbody id="compareBody" class="divide-y divide-slate-100 text-ink-700"></tbody>
           </table>
@@ -155,6 +156,69 @@
     document.getElementById('compareBody').innerHTML = rows.map(([f, ...v]) =>
       `<tr><td class="p-5 font-medium text-ink-950">${f}</td>${v.map((x, i) => `<td class="p-5 text-center ${i === 1 ? 'bg-brand-50/40' : ''}">${cell(x)}</td>`).join('')}</tr>`
     ).join('');
+
+    // Live plans from Super Admin -> Subscriptions. If the API can't be
+    // reached, the static cards and table above stay as they are.
+    const PLANS_URL = LEADS_URL.replace(/\/leads$/, '/plans');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    // Only site-relative links or http(s) links; never javascript: and the like.
+    const safeUrl = u => (/^(https?:\/\/|[\w./#-]+$)/i.test(u || '') && !/^javascript:/i.test(u) ? u : 'contact.html');
+    const rupees = n => n.toLocaleString('en-IN');
+
+    function planCard(p) {
+      const dark = p.highlighted;
+      const yearly = p.priceMonthly == null ? null : Math.round(p.priceMonthly * (100 - p.yearlyDiscountPercent) / 100);
+      const price = p.priceMonthly == null
+        ? `<span class="text-5xl font-extrabold ${dark ? '' : 'text-ink-950'}">Custom</span>`
+        : `<span class="price text-5xl font-extrabold ${dark ? '' : 'text-ink-950'}" data-m="${rupees(p.priceMonthly)}" data-y="${rupees(yearly)}">₹${rupees(p.priceMonthly)}</span><span class="${dark ? 'text-slate-400' : 'text-ink-400'}"> /outlet/mo</span>`;
+      const cta = dark
+        ? 'mt-8 block rounded-xl bg-gradient-to-r from-brand-500 to-ember-500 py-3 text-center font-semibold transition hover:opacity-90'
+        : 'mt-8 block rounded-xl border border-slate-200 py-3 text-center font-semibold text-ink-950 transition hover:bg-slate-50';
+      return `<div class="relative rounded-3xl p-8 ${dark ? 'bg-ink-950 text-white shadow-lift ring-1 ring-ink-950 lg:-mt-4 lg:mb-4' : 'border border-slate-200 bg-white shadow-soft'}">
+        ${p.badge ? `<span class="absolute -top-3 left-8 rounded-full bg-gradient-to-r from-brand-500 to-ember-500 px-3 py-1 text-xs font-bold text-white">${esc(p.badge)}</span>` : ''}
+        <h2 class="text-lg font-bold ${dark ? '' : 'text-ink-950'}">${esc(p.name)}</h2>
+        ${p.tagline ? `<p class="mt-1 text-sm ${dark ? 'text-slate-400' : 'text-ink-500'}">${esc(p.tagline)}</p>` : ''}
+        <p class="mt-6">${price}</p>
+        <a href="${esc(safeUrl(p.ctaUrl))}" class="${cta}">${esc(p.ctaLabel)}</a>
+        <ul class="mt-8 space-y-3 text-sm ${dark ? 'text-slate-300' : 'text-ink-700'}">
+          ${p.bullets.map(b => `<li class="flex gap-2.5"><i data-lucide="check" class="h-4 w-4 shrink-0 text-mint-500"></i>${esc(b)}</li>`).join('')}
+        </ul>
+      </div>`;
+    }
+
+    function renderPlans({ plans, modules }) {
+      if (!Array.isArray(plans) || !plans.length) return;
+      const cards = document.getElementById('planCards');
+      cards.className = `mt-14 grid gap-5 ${plans.length >= 4 ? 'md:grid-cols-2 xl:grid-cols-4' : `lg:grid-cols-${plans.length}`}`;
+      cards.innerHTML = plans.map(planCard).join('');
+
+      const discounts = plans.filter(p => p.priceMonthly != null).map(p => p.yearlyDiscountPercent);
+      const best = Math.max(0, ...discounts);
+      const save = document.getElementById('yearlySave');
+      if (best > 0) save.textContent = discounts.every(d => d === best) ? `Save ${best}%` : `Save up to ${best}%`;
+      else save.remove();
+
+      // Comparison: the modules each plan unlocks, then its limits.
+      const hi = plans.findIndex(p => p.highlighted);
+      const td = (v, i) => `<td class="p-5 text-center ${i === hi ? 'bg-brand-50/40' : ''}">${v}</td>`;
+      document.getElementById('compareHead').innerHTML = '<th class="p-5 font-semibold">Feature</th>' +
+        plans.map((p, i) => `<th class="p-5 text-center font-semibold ${i === hi ? 'text-brand-600' : ''}">${esc(p.name)}</th>`).join('');
+      const limit = (n, unit) => n == null ? 'Unlimited' : `${n} ${unit}${n === 1 ? '' : 's'}`;
+      const compare = [
+        ['POS billing, invoices & customers', plans.map(() => true)],
+        ...modules.map(m => [m.label, plans.map(p => p.features.includes(m.key))]),
+        ['Outlets', plans.map(p => limit(p.maxOutlets, 'outlet'))],
+        ['User logins', plans.map(p => limit(p.maxUsers, 'user'))],
+      ];
+      document.getElementById('compareBody').innerHTML = compare.map(([f, v]) =>
+        `<tr><td class="p-5 font-medium text-ink-950">${esc(f)}</td>${v.map((x, i) => td(typeof x === 'boolean' ? cell(x) : esc(x), i)).join('')}</tr>`
+      ).join('');
+
+      setBilling(document.querySelector('.bill-btn.bg-ink-950')?.dataset.bill || 'm');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    fetch(PLANS_URL).then(r => (r.ok ? r.json() : null)).then(d => d && renderPlans(d)).catch(() => {});
   </script>
 </body>
 </html>

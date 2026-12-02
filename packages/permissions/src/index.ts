@@ -1,4 +1,5 @@
 export * from './roles';
+export * from './plans';
 
 export {
   requireAuth,

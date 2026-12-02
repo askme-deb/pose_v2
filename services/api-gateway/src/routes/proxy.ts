@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import rateLimit from 'express-rate-limit';
 import { requireAuth } from '@pospe/permissions';
+import { planGate } from '../lib/planGate';
 
 const router = Router();
 
@@ -58,6 +59,8 @@ const PUBLIC_PATHS = [
   // The public website's "Book a demo" / newsletter forms. Only POST is
   // open: subscription-service checks platform:manage on the rest itself.
   '/api/subscription/leads',
+  // The website's pricing page (published plans only).
+  '/api/subscription/plans',
 ];
 
 // Credential-guessing surface: password/PIN/2FA logins and OTP redemption.
@@ -132,6 +135,10 @@ router.use((req, res, next) => {
   if (PUBLIC_PATHS.includes(req.path) || PUBLIC_DOCS_PATTERN.test(req.path) || PUBLIC_UPLOADS_PATTERN.test(req.path) || MOBILE_PUBLIC_PATTERN.test(req.path)) return next();
   return requireAuth(req, res, next);
 });
+
+// Modules outside the business's subscription plan are refused here. The
+// mobile app as a whole is a plan feature too.
+router.use(planGate((req) => (MOBILE_PATTERN.test(req.path) && !MOBILE_PUBLIC_PATTERN.test(req.path) ? ['mobile_app'] : [])));
 
 const mobileProxy = createProxyMiddleware({
   target: MOBILE_SERVICE_URL,

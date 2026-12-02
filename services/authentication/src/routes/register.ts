@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
+import { UNLIMITED_OUTLETS } from '@pospe/permissions';
 import { prisma } from '../lib/prisma';
 import { logAudit } from '../lib/audit';
 import { sendAuthOtp } from '@pospe/notifications';
@@ -60,8 +61,10 @@ router.post('/register', async (req, res) => {
   const passwordHash = await bcrypt.hash(password, 10);
 
   const { tenant, owner } = await prisma.$transaction(async (tx) => {
+    // Self-serve sign-ups start a trial on the Starter plan, with its outlet limit.
+    const starter = await tx.plan.findUnique({ where: { code: 'STARTER' }, select: { maxOutlets: true } });
     const tenant = await tx.tenant.create({
-      data: { name: businessName, slug, ownerName, ownerEmail: email, status: 'TRIAL' },
+      data: { name: businessName, slug, ownerName, ownerEmail: email, status: 'TRIAL', plan: 'STARTER', storesLimit: starter?.maxOutlets ?? UNLIMITED_OUTLETS },
     });
 
     const { owner } = await setUpTenant(tx, { tenantId: tenant.id, businessName, ownerName, email, passwordHash, phone });
