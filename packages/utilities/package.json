@@ -6,7 +6,7 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
-    "build": "tsc -b",
+    "build": "node init && tsc -b",
     "lint": "eslint . --ext ts,tsx",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "clean": "rm -rf dist node_modules .turbo"

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Menu,
@@ -11,6 +11,7 @@ import {
   Bell,
   Store,
   Command,
+  Lock,
 } from 'lucide-react';
 import { Avatar, DropdownMenu, DropdownMenuItem, Badge } from '@pospe/ui-library';
 import BrandLogo from '../components/layout/BrandLogo';
@@ -33,6 +34,10 @@ import {
 } from '../constants/nav';
 import SearchModal from '../components/layout/SearchModal';
 import MobileDrawer from '../components/layout/MobileDrawer';
+import PlanLockedNotice from '../components/PlanLockedNotice';
+import { usePageLocked, usePlanStore } from '../store/usePlanStore';
+// Deep import: browser-safe part of the permissions package.
+import { featureForAdminPath } from '@pospe/permissions/src/plans';
 
 function NavDropdown({ label, links, badgeColor, align = 'left', columns = 3 }: {
   label: string;
@@ -42,6 +47,7 @@ function NavDropdown({ label, links, badgeColor, align = 'left', columns = 3 }: 
   columns?: 1 | 2 | 3;
 }) {
   const location = useLocation();
+  const plan = usePlanStore((s) => s.plan);
 
   const badgeClasses = {
     blue: 'bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 border border-blue-500/20',
@@ -78,9 +84,12 @@ function NavDropdown({ label, links, badgeColor, align = 'left', columns = 3 }: 
       <div className={`grid ${gridColsClass} gap-0.5 p-0.5`}>
         {links.map((link) => {
           const active = location.pathname === link.href;
+          const feature = featureForAdminPath(link.href);
+          const locked = !!(plan && feature && !plan.features.includes(feature));
           return (
             <Link
               key={link.href}
+              title={locked ? `Not in your ${plan?.name} plan` : undefined}
               to={link.href}
               className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition ${
                 active
@@ -91,7 +100,8 @@ function NavDropdown({ label, links, badgeColor, align = 'left', columns = 3 }: 
               <span className={`w-7 h-7 shrink-0 rounded-lg flex items-center justify-center ${iconBg}`}>
                 <link.icon className={`w-3.5 h-3.5 ${link.color}`} />
               </span>
-              <span className="truncate">{link.label}</span>
+              <span className={`truncate ${locked ? 'opacity-60' : ''}`}>{link.label}</span>
+              {locked && <Lock className="w-3 h-3 ml-auto shrink-0 text-amber-500" />}
             </Link>
           );
         })}
@@ -126,8 +136,16 @@ function NavPill({ link, badgeColor }: { link: NavLink; badgeColor: 'blue' | 'pu
 export default function AppShell() {
   const { dark, toggleTheme } = useThemeStore();
   const { branches, branchId, selectBranch } = useTenantStore();
-  const { user, impersonator } = useAuthStore();
+  const { user, impersonator, token } = useAuthStore();
   const branchesReady = useBranchBootstrap();
+  const location = useLocation();
+  const loadPlan = usePlanStore((s) => s.load);
+  const plan = usePlanStore((s) => s.plan);
+  // Reloads on sign-in and when the platform admin views a business as its owner.
+  useEffect(() => {
+    if (token) void loadPlan(token);
+  }, [token, loadPlan]);
+  const pageLock = usePageLocked(location.pathname);
   const branch = branches.find((b) => b.id === branchId);
   const tenantName = user?.tenantName;
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -173,6 +191,11 @@ export default function AppShell() {
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span>{tenantName}</span>
+                  {plan && user?.role !== 'super_admin' && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-blue-600/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold uppercase tracking-wide">
+                      {plan.name}
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -292,7 +315,13 @@ export default function AppShell() {
 
       <main className="flex-1 overflow-y-auto p-4 lg:p-8 space-y-8 animate-fade-in w-full">
         {/* Keyed by branch: switching branch remounts the page, so it reloads that branch's data. */}
-        {branchesReady ? <Outlet key={branchId ?? 'default'} /> : <p className="text-center text-xs text-slate-400 py-24">Loading your workspace…</p>}
+        {!branchesReady ? (
+          <p className="text-center text-xs text-slate-400 py-24">Loading your workspace…</p>
+        ) : pageLock.locked ? (
+          <PlanLockedNotice feature={pageLock.feature!} planName={pageLock.planName} />
+        ) : (
+          <Outlet key={branchId ?? 'default'} />
+        )}
       </main>
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
