@@ -21,6 +21,8 @@ export interface ReceiptData {
   subtotal: number;
   discount?: number;
   gst: number;
+  /** The prices already contain the GST. */
+  gstInclusive?: boolean;
   total: number;
   method: string;
   tendered?: number;
@@ -99,7 +101,7 @@ export function buildEscPosReceipt(data: ReceiptData, paperWidth: 58 | 80 = 80, 
   rule();
   line(columns('Subtotal', money(data.subtotal), width));
   if (data.discount) line(columns('Discount', `-${money(data.discount)}`, width));
-  line(columns('GST', money(data.gst), width));
+  line(columns(data.gstInclusive ? 'GST (included)' : 'GST', money(data.gst), width));
   raw(BOLD_ON);
   line(columns('TOTAL', `Rs. ${money(data.total)}`, width));
   raw(BOLD_OFF);

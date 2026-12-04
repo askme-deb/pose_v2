@@ -26,6 +26,7 @@ export interface ApiHeldBill {
   heldDiscountPercent: string | null;
   subtotal: string;
   taxTotal: string;
+  gstInclusive?: boolean;
   total: string;
   createdAt: string;
   items: ApiHeldItem[];

@@ -137,8 +137,8 @@ publicRouter.get('/report-download/:token', async (req, res) => {
     });
     if (p.r === 1) {
       rows = [
-        ['Bill no', 'Date', 'Payment', 'Seat', 'Phone', 'Subtotal', 'Discount', 'Tax', 'Total'],
-        ...invoices.map((i) => [i.invoiceNumber, ddmmyyyyHhmm(i.createdAt), titleCaseMethod(i.paymentMethod), i.seatNo, i.customerPhone, num(i.subtotal), num(i.discountTotal), num(i.taxTotal), num(i.total)]),
+        ['Bill no', 'Date', 'Payment', 'Seat', 'Phone', 'Subtotal', 'Discount', 'Taxable value', 'GST', 'Total'],
+        ...invoices.map((i) => [i.invoiceNumber, ddmmyyyyHhmm(i.createdAt), titleCaseMethod(i.paymentMethod), i.seatNo, i.customerPhone, num(i.subtotal), num(i.discountTotal), round2(num(i.total) - num(i.taxTotal)), num(i.taxTotal), num(i.total)]),
       ];
     } else if (p.r === 2) {
       // Every bill with how it was paid, then the totals per payment mode.

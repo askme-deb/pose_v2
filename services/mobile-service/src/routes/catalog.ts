@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import { requirePermission, HttpError, tenantIdOf } from '@pospe/permissions';
-import { prisma, ctxOf } from '../lib/prisma';
+import { exGst, round2 } from '@pospe/utilities';
+import { prisma, ctxOf, pricesIncludeGst } from '../lib/prisma';
 import { productInclude, productJson } from '../lib/orderView';
 import { addToCart } from './cart';
 
@@ -72,8 +73,11 @@ router.get('/search-products', async (req, res) => {
   const q = typeof req.query.search === 'string' ? req.query.search.trim() : '';
   if (!q) return res.json({ data: [] });
   const products = await prisma.product.findMany({ where: searchWhere(tenantId, q), orderBy: { name: 'asc' }, take: 30, include: { options: { orderBy: { position: 'asc' } } } });
+  const gstInclusive = await pricesIncludeGst(tenantId);
   const row = (p: (typeof products)[number], o?: (typeof products)[number]['options'][number]) => {
-    const unit = o ? (Number(o.mrp) > 0 ? Number(o.mrp) : Number(o.price)) : Number(p.mrp) > 0 ? Number(p.mrp) : Number(p.price);
+    const listed = o ? (Number(o.mrp) > 0 ? Number(o.mrp) : Number(o.price)) : Number(p.mrp) > 0 ? Number(p.mrp) : Number(p.price);
+    // Purchases are entered before GST, so take it out of GST-inclusive prices.
+    const unit = round2(exGst(listed, Number(p.gstRate), gstInclusive));
     const half = Math.round(((unit * Number(p.gstRate)) / 200 + Number.EPSILON) * 100) / 100;
     return {
       product_id: p.id,

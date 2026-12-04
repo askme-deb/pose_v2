@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { requirePermission, denyFrontline } from '@pospe/permissions';
-import { prisma, resolveTenantId, resolveStoreId } from '../lib/prisma';
-import { computeInvoiceTotals, createWithNextNumber } from '@pospe/utilities';
+import { prisma, pricesIncludeGst, resolveTenantId, resolveStoreId } from '../lib/prisma';
+import { computeInvoiceTotals, round2, createWithNextNumber } from '@pospe/utilities';
 import { checkoutInvoice, CustomerNotFoundError, ProductNotFoundError, InsufficientStockError } from '../lib/checkout';
 
 const router = Router();
@@ -68,9 +68,13 @@ router.post('/quotations', requirePermission('sales:manage'), async (req, res) =
       const product = productById.get(productId)!;
       return { productId, quantity, price: Number(product.price), gstRate: Number(product.gstRate) };
     }),
+    0,
+    await pricesIncludeGst(tenantId),
   );
   const lineItems = totals.lines.map(({ productId, quantity, price, gstRate, total }) => ({ productId, quantity, price, gstRate, total }));
-  const { subtotal, taxTotal, total } = totals;
+  const { taxTotal, total } = totals;
+  // Before GST, whichever way the prices are entered: subtotal + taxTotal = total.
+  const subtotal = round2(total - taxTotal);
 
   const quote = await createWithNextNumber(
     () => prisma.salesQuote.count({ where: { tenantId, kind } }),

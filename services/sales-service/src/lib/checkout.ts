@@ -235,9 +235,10 @@ export async function checkoutInvoice(params: CheckoutParams) {
           discountAmount: discountAmount ?? 0,
         };
       });
+      const gstInclusive = profile.pricesIncludeGst;
       const totals = flatMode
-        ? computeFlatDiscountTotals(pricedInput, billDiscountAmount, complimentaryAmount)
-        : computeInvoiceTotals(pricedInput, effectiveDiscountPercent);
+        ? computeFlatDiscountTotals(pricedInput, billDiscountAmount, complimentaryAmount, gstInclusive)
+        : computeInvoiceTotals(pricedInput, effectiveDiscountPercent, gstInclusive);
       const lineItems = totals.lines.map(({ productId, optionId, optionName, quantity, price, gstRate, total, discountAmount }) => ({
         productId,
         optionId,
@@ -292,6 +293,7 @@ export async function checkoutInvoice(params: CheckoutParams) {
           subtotal,
           discountTotal,
           taxTotal,
+          gstInclusive,
           total,
           loyaltyPointsEarned: pointsEarned,
           idempotencyKey,

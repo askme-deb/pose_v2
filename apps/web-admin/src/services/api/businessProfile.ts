@@ -15,6 +15,7 @@ export interface LiveBusinessProfile {
   pan: string;
   stateCode: string;
   defaultTaxSlab: number;
+  pricesIncludeGst: boolean;
   invoicePrefix: string;
   nextInvoiceNumber: number;
   currencySymbol: string;
@@ -58,6 +59,7 @@ interface ApiProfile {
   pan: string | null;
   stateCode: string | null;
   defaultTaxSlab: number;
+  pricesIncludeGst: boolean;
   invoicePrefix: string;
   nextInvoiceNumber: number;
   currencySymbol: string;
@@ -108,6 +110,7 @@ function toLiveProfile(p: ApiProfile): LiveBusinessProfile {
     pan: p.pan ?? '',
     stateCode: p.stateCode ?? '',
     defaultTaxSlab: p.defaultTaxSlab,
+    pricesIncludeGst: p.pricesIncludeGst,
     invoicePrefix: p.invoicePrefix,
     nextInvoiceNumber: p.nextInvoiceNumber,
     currencySymbol: p.currencySymbol,

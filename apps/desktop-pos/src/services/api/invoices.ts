@@ -19,6 +19,8 @@ export interface ApiInvoice {
   customerName: string;
   subtotal: string;
   taxTotal: string;
+  /** taxTotal is inside the prices (subtotal − discount = total) rather than added on top. */
+  gstInclusive?: boolean;
   total: string;
   createdAt: string;
   items: ApiInvoiceItem[];

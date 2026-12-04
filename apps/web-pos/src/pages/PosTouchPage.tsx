@@ -97,8 +97,9 @@ function toReceiptData(receipt: ReceiptSnapshot, storeName: string, register: st
       lineTotal: Number(i.price) * i.quantity,
     })),
     subtotal,
-    discount: Math.max(0, Math.round((subtotal + gst - total) * 100) / 100) || undefined,
+    discount: Math.max(0, Math.round((subtotal + (receipt.invoice.gstInclusive ? 0 : gst) - total) * 100) / 100) || undefined,
     gst,
+    gstInclusive: receipt.invoice.gstInclusive,
     total,
     method: receipt.method,
     tendered: receipt.tendered,
@@ -128,6 +129,7 @@ export default function PosTouchPage() {
   } = useCartStore();
   const { session, token } = usePosSessionStore();
   const storeName = useTerminalStore((s) => s.storeName) ?? 'PosPe Store';
+  const gstInclusive = useTerminalStore((s) => s.gstInclusive);
   const priceEditable = useMemo(() => canOverridePrice(token), [token]);
   const { refreshCounts } = useSyncStatusStore();
   const { showToast } = useToast();
@@ -224,7 +226,7 @@ export default function PosTouchPage() {
   const selectedCustomer = customers.find((c) => c.id === customerId) ?? null;
   const discountPercent =
     (selectedCustomer ? TIER_DISCOUNT[selectedCustomer.tier] : 0) + (couponCode === 'SAVE10' ? 10 : 0);
-  const totals = useMemo(() => cartTotals(items, discountPercent), [items, discountPercent]);
+  const totals = useMemo(() => cartTotals(items, discountPercent, gstInclusive), [items, discountPercent, gstInclusive]);
   const cartCount = items.reduce((sum, i) => sum + i.qty, 0);
   const customerTier = selectedCustomer?.tier ?? null;
 
@@ -364,6 +366,7 @@ export default function PosTouchPage() {
         customerName,
         subtotal: totals.subtotal.toFixed(2),
         taxTotal: totals.gst.toFixed(2),
+        gstInclusive,
         total: totals.total.toFixed(2),
         createdAt: new Date().toISOString(),
         items: items.map((i) => ({
@@ -656,7 +659,7 @@ export default function PosTouchPage() {
               <span className="font-mono font-semibold">{formatINR(totals.subtotal)}</span>
             </div>
             <div className="flex justify-between text-slate-500">
-              <span>GST Tax:</span>
+              <span>{gstInclusive ? 'GST (included):' : 'GST Tax:'}</span>
               <span className="font-mono font-semibold">{formatINR(totals.gst)}</span>
             </div>
             {totals.discount > 0 && (
@@ -832,7 +835,7 @@ export default function PosTouchPage() {
                 <span>{formatINR(Number(receipt.invoice.subtotal))}</span>
               </div>
               <div className="flex justify-between">
-                <span>GST</span>
+                <span>{receipt.invoice.gstInclusive ? 'GST (included)' : 'GST'}</span>
                 <span>{formatINR(Number(receipt.invoice.taxTotal))}</span>
               </div>
               <div className="flex justify-between font-black text-sm border-t border-slate-400 pt-1">

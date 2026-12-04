@@ -79,3 +79,28 @@ test('flat discount shares sum exactly to the bill discount (no paise lost)', ()
   const t = computeFlatDiscountTotals(items, 10, 0);
   assert.equal(t.discountTotal, 10);
 });
+
+test('GST-inclusive prices: the customer pays the price and the GST is inside it', () => {
+  const item = () => ({ price: 20, quantity: 1, gstRate: 5 });
+  const t = computeInvoiceTotals([item(), item(), item()], 0, true);
+  assert.deepEqual([t.subtotal, t.taxTotal, t.total], [60, 2.85, 60]);
+  assert.deepEqual([t.lines[0].taxable, t.lines[0].tax, t.lines[0].total], [19.05, 0.95, 20]);
+  // Same cart with prices before GST, for contrast.
+  assert.equal(computeInvoiceTotals([item(), item(), item()]).total, 63);
+});
+
+test('GST-inclusive discounts come off the price, and GST falls with them', () => {
+  const t = computeInvoiceTotals([{ price: 1180, quantity: 1, gstRate: 18 }], 10, true);
+  assert.deepEqual([t.subtotal, t.discountTotal, t.total, t.lines[0].taxable, t.taxTotal], [1180, 118, 1062, 900, 162]);
+  const f = computeFlatDiscountTotals([{ price: 118, quantity: 2, gstRate: 18, discountAmount: 36 }], 50, 32, true);
+  assert.deepEqual([f.subtotal, f.discountTotal, f.total, f.taxTotal], [236, 118, 118, 18]);
+});
+
+test('GST-inclusive lines always add back up to the price, with no GST at 0%', () => {
+  for (const gstRate of [0, 5, 12, 18, 28, 8.37]) {
+    const t = computeInvoiceTotals([{ price: 33.33, quantity: 7, gstRate }], 7, true);
+    assert.equal(t.total, round2(t.subtotal - t.discountTotal));
+    assert.equal(round2(t.lines[0].taxable + t.lines[0].tax), t.total);
+    if (!gstRate) assert.equal(t.taxTotal, 0);
+  }
+});

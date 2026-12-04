@@ -4,6 +4,12 @@ import { HttpError, tenantIdOf } from '@pospe/permissions';
 
 export const prisma = new PrismaClient();
 
+/** Whether this tenant's selling prices already contain GST (Company Settings › Taxation). */
+export async function pricesIncludeGst(tenantId: string, db: Pick<PrismaClient, 'tenantProfile'> = prisma): Promise<boolean> {
+  const profile = await db.tenantProfile.findUnique({ where: { tenantId }, select: { pricesIncludeGst: true } });
+  return profile?.pricesIncludeGst ?? true;
+}
+
 // Keyed by `${tenantId}:${storeId}` (validated stores) and by tenantId
 // (each tenant's primary store), so one tenant's resolution can never be
 // served to another.

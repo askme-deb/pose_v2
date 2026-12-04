@@ -84,11 +84,12 @@ router.post('/credit-notes', requirePermission('sales:manage'), async (req, res)
   const totals = computeInvoiceTotals(
     items.map(({ productId, quantity }) => ({ productId, quantity, ...linePrice.get(productId)! })),
     invoiceDiscountPercent,
+    invoice.gstInclusive,
   );
   const lineItems = totals.lines.map(({ productId, quantity, price, gstRate, total }) => ({ productId, quantity, price, gstRate, total }));
-  // Credit notes store net (post-discount) subtotal: subtotal + taxTotal = total.
-  const subtotal = round2(totals.subtotal - totals.discountTotal);
+  // Credit notes store the taxable value: subtotal + taxTotal = total.
   const { taxTotal, total } = totals;
+  const subtotal = round2(total - taxTotal);
 
   const creditNote = await createWithNextNumber(
     () => prisma.creditNote.count({ where: { tenantId } }),

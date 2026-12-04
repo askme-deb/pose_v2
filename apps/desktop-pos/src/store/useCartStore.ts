@@ -110,10 +110,11 @@ export const useCartStore = create<CartState>((set, get) => ({
 
 // Same pricing as the server (discount first, GST on the discounted value),
 // so the total on screen is exactly what checkout charges.
-export function cartTotals(items: CartItem[], discountPercent = 0) {
+export function cartTotals(items: CartItem[], discountPercent: number, gstInclusive: boolean) {
   const t = computeInvoiceTotals(
     items.map((i) => ({ price: i.price, quantity: i.qty, gstRate: i.gstRate })),
     discountPercent,
+    gstInclusive,
   );
   return { subtotal: t.subtotal, gst: t.taxTotal, discount: t.discountTotal, total: t.total };
 }

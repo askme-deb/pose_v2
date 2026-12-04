@@ -20,6 +20,7 @@ const profileInput = z.object({
   pan: z.string().optional(),
   stateCode: z.string().optional(),
   defaultTaxSlab: z.number().int().optional(),
+  pricesIncludeGst: z.boolean().optional(),
   invoicePrefix: z.string().optional(),
   nextInvoiceNumber: z.number().int().optional(),
   currencySymbol: z.string().optional(),

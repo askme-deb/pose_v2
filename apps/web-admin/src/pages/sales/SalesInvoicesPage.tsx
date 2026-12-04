@@ -299,13 +299,13 @@ export default function SalesInvoicesPage() {
 
             <div className="space-y-1 text-right text-[12px] pt-1">
               <div className="flex justify-between">
-                <span>Subtotal Excl Tax:</span> <span>{formatINR(receiptInvoice.subtotal)}</span>
+                <span>Taxable Value (before GST):</span> <span>{formatINR(receiptInvoice.totalAmount - receiptInvoice.gstAmount)}</span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>CGST (9%):</span> <span>{formatINR(receiptInvoice.gstAmount / 2)}</span>
+                <span>CGST:</span> <span>{formatINR(receiptInvoice.gstAmount / 2)}</span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>SGST (9%):</span> <span>{formatINR(receiptInvoice.gstAmount / 2)}</span>
+                <span>SGST:</span> <span>{formatINR(receiptInvoice.gstAmount / 2)}</span>
               </div>
               <div className="flex justify-between font-black text-sm text-emerald-600 pt-1 border-t border-slate-200 dark:border-slate-800">
                 <span>GRAND TOTAL:</span> <span>{formatINR(receiptInvoice.totalAmount)}</span>

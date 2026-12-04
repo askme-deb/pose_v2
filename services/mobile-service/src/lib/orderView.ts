@@ -1,6 +1,6 @@
 import type { Prisma, Product, ProductAddon, ProductOption } from '@prisma/client';
 import { computeFlatDiscountTotals } from '@pospe/utilities';
-import { prisma } from './prisma';
+import { prisma, pricesIncludeGst } from './prisma';
 import { num, round2 } from './util';
 
 // Products without variations are exposed to the app as one variation with one
@@ -83,12 +83,13 @@ export interface Line {
   stock: number;
 }
 
-/** The cart / order response the app reads (contract §5.2). */
-export function buildView(lines: Line[], billDiscount = 0, complimentary = 0, isGstSame = true) {
+/** The cart / order response the app reads (contract §5.2). `gstInclusive` is the tenant's pricesIncludeGst. */
+export function buildView(lines: Line[], gstInclusive: boolean, billDiscount = 0, complimentary = 0, isGstSame = true) {
   const t = computeFlatDiscountTotals(
     lines.map((l) => ({ ...l, discountAmount: l.discount })),
     billDiscount,
     complimentary,
+    gstInclusive,
   );
   const sgst = isGstSame ? round2(t.taxTotal / 2) : 0;
   const cgst = isGstSame ? round2(t.taxTotal - sgst) : 0;
@@ -112,7 +113,8 @@ export function buildView(lines: Line[], billDiscount = 0, complimentary = 0, is
     item_total: t.subtotal,
     discount: billDiscount,
     compelementary: complimentary,
-    discount_subtotal: round2(t.subtotal - t.discountTotal),
+    // Before GST, so this + GST = grand_total whichever way prices are entered.
+    discount_subtotal: round2(t.total - t.taxTotal),
     sgst,
     cgst,
     igst,
@@ -183,13 +185,15 @@ export const displayName = (name: string, optionName: string | null | undefined)
  * will use, so the held total equals the invoice it becomes.
  */
 export async function recomputeHeld(tx: Prisma.TransactionClient, invoiceId: string, billDiscount?: number, complimentary?: number) {
-  const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: { items: { orderBy: { id: 'asc' } } } });
+  const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: { items: { orderBy: { id: 'asc' } }, store: { select: { tenantId: true } } } });
+  const gstInclusive = await pricesIncludeGst(invoice.store.tenantId, tx);
   const bill = billDiscount ?? num(invoice.billDiscountAmount);
   const comp = complimentary ?? num(invoice.complimentaryAmount);
   const t = computeFlatDiscountTotals(
     invoice.items.map((i) => ({ id: i.id, price: num(i.price), quantity: i.quantity, gstRate: num(i.gstRate), discountAmount: num(i.discountAmount) })),
     bill,
     comp,
+    gstInclusive,
   );
   for (const line of t.lines) {
     await tx.invoiceItem.update({ where: { id: line.id }, data: { total: line.total } });
@@ -202,6 +206,7 @@ export async function recomputeHeld(tx: Prisma.TransactionClient, invoiceId: str
       subtotal: t.subtotal,
       discountTotal: t.discountTotal,
       taxTotal: t.taxTotal,
+      gstInclusive,
       total: t.total,
     },
   });

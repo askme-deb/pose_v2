@@ -1,5 +1,5 @@
 import type { PaymentMethod } from '@prisma/client';
-import { round2 } from '@pospe/utilities';
+import { exGst, round2 } from '@pospe/utilities';
 import { prisma } from './prisma';
 
 export interface AnalyticsFilters {
@@ -123,9 +123,9 @@ export async function computeAnalytics(tenantId: string, filters: AnalyticsFilte
     for (const item of inv.items) {
       if (categoryId && item.product.categoryId !== categoryId) continue;
       matchedLines += 1;
-      const gross = item.quantity * Number(item.price);
-      const net = gross * (1 - ratio);
       const rate = Number(item.gstRate);
+      const gross = exGst(item.quantity * Number(item.price), rate, inv.gstInclusive);
+      const net = gross * (1 - ratio);
       const tax = net * (rate / 100);
       const cost = item.quantity * Number(item.product.costPrice);
 

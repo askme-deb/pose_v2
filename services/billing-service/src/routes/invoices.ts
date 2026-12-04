@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { computeInvoiceTotals } from '@pospe/utilities';
 import { requirePermission, userHasPermission, HttpError } from '@pospe/permissions';
-import { prisma, resolveTenantId, resolveStoreId } from '../lib/prisma';
+import { prisma, pricesIncludeGst, resolveTenantId, resolveStoreId } from '../lib/prisma';
 
 const router = Router();
 
@@ -86,6 +86,7 @@ router.post('/invoices/hold', requirePermission('billing:create'), async (req, r
 
   // Same pricing as sales-service's checkout, so the held total is exactly
   // what the customer will be charged when the bill is completed.
+  const gstInclusive = await pricesIncludeGst(tenantId);
   const totals = computeInvoiceTotals(
     items.map(({ productId, optionId, quantity, unitPrice }) => {
       const product = productById.get(productId)!;
@@ -93,6 +94,7 @@ router.post('/invoices/hold', requirePermission('billing:create'), async (req, r
       return { productId, optionId: option?.id, optionName: option?.name, quantity, price: unitPrice ?? Number((option ?? product).price), gstRate: Number(product.gstRate) };
     }),
     effectiveDiscountPercent,
+    gstInclusive,
   );
   const lineItems = totals.lines.map(({ productId, optionId, optionName, quantity, price, gstRate, total }) => ({ productId, optionId, optionName, quantity, price, gstRate, total }));
   const { subtotal, discountTotal, taxTotal, total } = totals;
@@ -111,6 +113,7 @@ router.post('/invoices/hold', requirePermission('billing:create'), async (req, r
       subtotal,
       discountTotal,
       taxTotal,
+      gstInclusive,
       total,
       items: { create: lineItems },
     },
@@ -241,8 +244,8 @@ router.post('/invoices/:id/split', requirePermission('billing:create'), async (r
       where: { id: { in: splitItems.map((i) => i.id) } },
       data: { invoiceId: created.id },
     });
-    await recomputeHeldTotals(tx, held.id);
-    await recomputeHeldTotals(tx, created.id);
+    await recomputeHeldTotals(tx, tenantId, held.id);
+    await recomputeHeldTotals(tx, tenantId, created.id);
     return tx.invoice.findUniqueOrThrow({ where: { id: created.id }, include: heldInclude });
   });
 
@@ -273,7 +276,7 @@ router.post('/invoices/merge', requirePermission('billing:create'), async (req, 
     await tx.invoiceItem.updateMany({ where: { invoiceId: source.id }, data: { invoiceId: target.id } });
     await tx.invoice.delete({ where: { id: source.id } });
     // The merged bill takes the target's discount, re-priced over all items.
-    await recomputeHeldTotals(tx, target.id);
+    await recomputeHeldTotals(tx, tenantId, target.id);
     return tx.invoice.findUniqueOrThrow({ where: { id: target.id }, include: heldInclude });
   });
 
@@ -281,20 +284,23 @@ router.post('/invoices/merge', requirePermission('billing:create'), async (req, 
 });
 
 // Re-derives a held bill's totals from its line items and held discount —
-// used after split/merge move items between bills.
-async function recomputeHeldTotals(tx: Prisma.TransactionClient, invoiceId: string) {
+// used after split/merge move items between bills. Like checkout, it follows
+// the tenant's current GST setting.
+async function recomputeHeldTotals(tx: Prisma.TransactionClient, tenantId: string, invoiceId: string) {
   const invoice = await tx.invoice.findUnique({ where: { id: invoiceId }, include: { items: true } });
   if (!invoice) throw new HttpError(404, 'Held bill not found');
+  const gstInclusive = await pricesIncludeGst(tenantId, tx);
   const totals = computeInvoiceTotals(
     invoice.items.map((i) => ({ id: i.id, price: Number(i.price), quantity: i.quantity, gstRate: Number(i.gstRate) })),
     invoice.heldDiscountPercent ? Number(invoice.heldDiscountPercent) : 0,
+    gstInclusive,
   );
   for (const line of totals.lines) {
     await tx.invoiceItem.update({ where: { id: line.id }, data: { total: line.total } });
   }
   await tx.invoice.update({
     where: { id: invoiceId },
-    data: { subtotal: totals.subtotal, discountTotal: totals.discountTotal, taxTotal: totals.taxTotal, total: totals.total },
+    data: { subtotal: totals.subtotal, discountTotal: totals.discountTotal, taxTotal: totals.taxTotal, gstInclusive, total: totals.total },
   });
 }
 

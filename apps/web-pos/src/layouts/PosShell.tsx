@@ -6,10 +6,11 @@ import logo from '../assets/logo.svg';
 import { useThemeStore } from '../store/useThemeStore';
 import { usePosSessionStore } from '../store/usePosSessionStore';
 import { useCartStore } from '../store/useCartStore';
+import { useTerminalStore } from '../store/useTerminalStore';
 import { useSyncStatusStore } from '../store/useSyncStatusStore';
 import { runSync, startAutoSync, startHeartbeat } from '../sync/syncEngine';
 import { startRealtimeSync } from '../sync/realtime';
-import { signOut } from '../services/api/client';
+import { apiClient, signOut } from '../services/api/client';
 import PrinterSettingsDrawer from '../components/PrinterSettingsDrawer';
 import { listPendingSales, retrySale, type PendingSale } from '../db/offlineDb';
 import { formatDateTime } from '../utils/format';
@@ -34,7 +35,19 @@ export default function PosShell() {
   useEffect(() => {
     refreshCounts();
     loadHeldBills();
-    const handleOnline = () => setOnline(true);
+    // Offline this keeps the last known setting. Re-read whenever the till is
+    // looked at again, since the back office can change it at any time.
+    const loadGstMode = () =>
+      apiClient
+        .get<{ pricesIncludeGst?: boolean }>('/api/sales/business-profile')
+        .then((p) => useTerminalStore.getState().setGstInclusive(p.pricesIncludeGst ?? false))
+        .catch(() => {});
+    loadGstMode();
+    window.addEventListener('focus', loadGstMode);
+    const handleOnline = () => {
+      setOnline(true);
+      loadGstMode();
+    };
     const handleOffline = () => setOnline(false);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -52,6 +65,7 @@ export default function PosShell() {
       runSync().then(() => refreshCounts());
     });
     return () => {
+      window.removeEventListener('focus', loadGstMode);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       stopAutoSync();

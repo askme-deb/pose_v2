@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Product, ProductOption } from '@prisma/client';
 import { requirePermission, HttpError } from '@pospe/permissions';
-import { prisma, ctxOf, type MobileCtx } from '../lib/prisma';
+import { prisma, ctxOf, pricesIncludeGst, type MobileCtx } from '../lib/prisma';
 import { buildView, cartLines, heldInclude, orderLines, recomputeHeld } from '../lib/orderView';
 import { toNum, num } from '../lib/util';
 
@@ -124,7 +124,7 @@ const viewQuery = (req: Request) => ({
 router.get('/cart-items', async (req, res) => {
   const ctx = await ctxOf(req);
   const { bill, comp, gstSame } = viewQuery(req);
-  res.json(buildView(await cartLines(ctx.userId, ctx.storeId), Number.isNaN(bill) ? 0 : bill, Number.isNaN(comp) ? 0 : comp, gstSame ?? true));
+  res.json(buildView(await cartLines(ctx.userId, ctx.storeId), await pricesIncludeGst(ctx.tenantId), Number.isNaN(bill) ? 0 : bill, Number.isNaN(comp) ? 0 : comp, gstSame ?? true));
 });
 
 router.get('/order-items', async (req, res) => {
@@ -134,6 +134,7 @@ router.get('/order-items', async (req, res) => {
   res.json(
     buildView(
       await orderLines(order.items),
+      await pricesIncludeGst(ctx.tenantId),
       Number.isNaN(bill) ? num(order.billDiscountAmount) : bill,
       Number.isNaN(comp) ? num(order.complimentaryAmount) : comp,
       gstSame ?? order.isGstSame,

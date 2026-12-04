@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { denyFrontline } from '@pospe/permissions';
+import { exGst } from '@pospe/utilities';
 import { z } from 'zod';
 import { prisma, resolveTenantId } from '../lib/prisma';
 
@@ -68,7 +69,7 @@ router.get('/gst-summary', denyFrontline, async (req, res) => {
 
   const invoiceItems = await prisma.invoiceItem.findMany({
     where: { invoice: { status: 'PAID', store: { tenantId } } },
-    select: { quantity: true, price: true, gstRate: true, productId: true, invoice: { select: { subtotal: true, discountTotal: true } } },
+    select: { quantity: true, price: true, gstRate: true, productId: true, invoice: { select: { subtotal: true, discountTotal: true, gstInclusive: true } } },
   });
   // Credit notes against still-PAID invoices reduce outward liability.
   const creditItems = await prisma.creditNoteItem.findMany({
@@ -83,7 +84,7 @@ router.get('/gst-summary', denyFrontline, async (req, res) => {
     // the discounted transaction value), applied pro rata to each line.
     const subtotal = Number(item.invoice.subtotal);
     const discountRatio = subtotal > 0 ? Number(item.invoice.discountTotal) / subtotal : 0;
-    const taxable = item.quantity * Number(item.price) * (1 - discountRatio);
+    const taxable = exGst(item.quantity * Number(item.price) * (1 - discountRatio), rate, item.invoice.gstInclusive);
     const bucket = slabMap.get(rate) ?? { taxableAmount: 0, productIds: new Set<string>() };
     bucket.taxableAmount += taxable;
     bucket.productIds.add(item.productId);

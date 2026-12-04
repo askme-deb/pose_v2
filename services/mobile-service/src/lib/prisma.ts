@@ -4,6 +4,12 @@ import { HttpError, tenantIdOf } from '@pospe/permissions';
 
 export const prisma = new PrismaClient();
 
+/** Whether this tenant's selling prices already contain GST (Company Settings › Taxation). */
+export async function pricesIncludeGst(tenantId: string, db: Pick<PrismaClient, 'tenantProfile'> = prisma): Promise<boolean> {
+  const profile = await db.tenantProfile.findUnique({ where: { tenantId }, select: { pricesIncludeGst: true } });
+  return profile?.pricesIncludeGst ?? true;
+}
+
 // A branch lock older than this is treated as abandoned (the device was
 // switched off or lost without logging out), so the branch can't be locked
 // out forever.

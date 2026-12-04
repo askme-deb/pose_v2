@@ -9,6 +9,9 @@ import { persist } from 'zustand/middleware';
 interface TerminalState {
   storeId: string | null;
   storeName: string | null;
+  /** The business's "prices include GST" setting, kept for offline billing. */
+  gstInclusive: boolean;
+  setGstInclusive: (on: boolean) => void;
   pair: (storeId: string, storeName: string) => void;
   unpair: () => void;
 }
@@ -18,6 +21,8 @@ export const useTerminalStore = create<TerminalState>()(
     (set) => ({
       storeId: null,
       storeName: null,
+      gstInclusive: true,
+      setGstInclusive: (gstInclusive) => set({ gstInclusive }),
       pair: (storeId, storeName) => set({ storeId, storeName }),
       unpair: () => set({ storeId: null, storeName: null }),
     }),

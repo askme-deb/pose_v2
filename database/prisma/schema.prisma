@@ -312,6 +312,9 @@ model TenantProfile {
   pan                 String?
   stateCode           String?
   defaultTaxSlab      Int      @default(18)
+  // Selling prices already contain GST (MRP style): the tax is worked out of
+  // the price instead of being added on top. Off = prices are before GST.
+  pricesIncludeGst    Boolean  @default(true)
   invoicePrefix       String   @default("INV-")
   nextInvoiceNumber   Int      @default(1)
   currencySymbol      String   @default("₹")
@@ -670,7 +673,9 @@ model Invoice {
   paymentMethod PaymentMethod @default(CASH)
   subtotal      Decimal       @default(0) @db.Decimal(12, 2)
   // Invoice-level discount, applied per line before GST (tax is on the
-  // post-discount value). total = subtotal - discountTotal + taxTotal.
+  // post-discount value). total = subtotal - discountTotal + taxTotal, or
+  // subtotal - discountTotal when gstInclusive (taxTotal is inside it).
+  // Either way the taxable value is total - taxTotal.
   discountTotal Decimal       @default(0) @db.Decimal(12, 2)
   taxTotal      Decimal       @default(0) @db.Decimal(12, 2)
   total         Decimal       @default(0) @db.Decimal(12, 2)
@@ -702,6 +707,9 @@ model Invoice {
   // Mobile checkout: flat bill-level discount, complimentary value (already
   // included in discountTotal), GST split mode, and Pine Labs terminal data.
   billDiscountAmount Decimal @default(0) @db.Decimal(12, 2)
+  // The tenant's pricesIncludeGst when this bill was priced, so changing the
+  // setting never re-reads old bills. False for every bill from before it.
+  gstInclusive       Boolean  @default(false)
   complimentaryAmount Decimal @default(0) @db.Decimal(12, 2)
   isGstSame        Boolean  @default(true)
   posTxnId         String?

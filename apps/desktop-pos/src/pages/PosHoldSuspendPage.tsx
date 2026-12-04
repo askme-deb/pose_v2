@@ -417,7 +417,7 @@ export default function PosHoldSuspendPage() {
                   <span className="font-mono font-semibold">{formatINR(Number(selectedBill.subtotal))}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>GST Tax:</span>
+                  <span>{selectedBill.gstInclusive ? 'GST (included):' : 'GST Tax:'}</span>
                   <span className="font-mono font-semibold">{formatINR(Number(selectedBill.taxTotal))}</span>
                 </div>
                 {Number(selectedBill.heldDiscountPercent ?? 0) > 0 && (

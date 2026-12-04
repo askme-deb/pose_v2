@@ -24,14 +24,29 @@ export interface InvoiceTotals<L extends PricedLineInput> {
   total: number;
 }
 
+/** An amount's value before GST: the amount itself, or the part left once the GST inside it is taken out. */
+export const exGst = (amount: number, gstRate: number, gstInclusive: boolean): number => (gstInclusive ? amount / (1 + gstRate / 100) : amount);
+
+/** Taxable value, GST and total of a line, given what it costs after discounts. */
+function taxLine(net: number, gstRate: number, gstInclusive: boolean) {
+  const taxable = round2(exGst(net, gstRate, gstInclusive));
+  // Inclusive: the customer pays exactly the price, so the GST is the remainder.
+  const tax = gstInclusive ? round2(net - taxable) : round2(taxable * (gstRate / 100));
+  return { taxable, tax, total: round2(taxable + tax) };
+}
+
 /**
  * GST is levied on the transaction value after a discount shown on the
  * invoice (CGST Act s.15(3)(a)), so the discount is applied per line first
  * and tax is computed on what remains. Every billing path (POS checkout,
  * held bills, quotations, credit notes) prices through this one function so
  * a held bill's total always equals the invoice it becomes.
+ *
+ * gstInclusive: the prices already contain GST (tenant setting). Then
+ * subtotal and discountTotal are in those prices, total = subtotal -
+ * discountTotal, and taxTotal is the GST inside it.
  */
-export function computeInvoiceTotals<L extends PricedLineInput>(items: L[], discountPercent = 0): InvoiceTotals<L> {
+export function computeInvoiceTotals<L extends PricedLineInput>(items: L[], discountPercent = 0, gstInclusive = false): InvoiceTotals<L> {
   const pct = Math.min(Math.max(discountPercent, 0), 100) / 100;
   let subtotal = 0;
   let discountTotal = 0;
@@ -41,9 +56,7 @@ export function computeInvoiceTotals<L extends PricedLineInput>(items: L[], disc
   const lines = items.map((item) => {
     const gross = round2(item.price * item.quantity);
     const discount = round2(gross * pct);
-    const taxable = round2(gross - discount);
-    const tax = round2(taxable * (item.gstRate / 100));
-    const lineTotal = round2(taxable + tax);
+    const { taxable, tax, total: lineTotal } = taxLine(round2(gross - discount), item.gstRate, gstInclusive);
     subtotal += gross;
     discountTotal += discount;
     taxTotal += tax;
@@ -80,11 +93,13 @@ export interface FlatDiscountTotals<L extends FlatDiscountLineInput> {
  * lines in proportion to what each line still costs after its own discount.
  * As in computeInvoiceTotals, GST is charged on the post-discount value.
  * Discounts can never push a line below zero; any excess is capped.
+ * gstInclusive works as in computeInvoiceTotals.
  */
 export function computeFlatDiscountTotals<L extends FlatDiscountLineInput>(
   items: L[],
   billDiscount = 0,
   complimentary = 0,
+  gstInclusive = false,
 ): FlatDiscountTotals<L> {
   const grossOf = (i: L) => round2(i.price * i.quantity);
   const afterLine = items.map((i) => Math.max(0, round2(grossOf(i) - Math.min(Math.max(i.discountAmount ?? 0, 0), grossOf(i)))));
@@ -103,9 +118,7 @@ export function computeFlatDiscountTotals<L extends FlatDiscountLineInput>(
     const share = idx === items.length - 1 ? round2(extra - allocated) : base > 0 ? round2((extra * afterLine[idx]) / base) : 0;
     allocated = round2(allocated + share);
     const discount = round2(lineDiscount + share);
-    const taxable = round2(gross - discount);
-    const tax = round2(taxable * (item.gstRate / 100));
-    const lineTotal = round2(taxable + tax);
+    const { taxable, tax, total: lineTotal } = taxLine(round2(gross - discount), item.gstRate, gstInclusive);
     subtotal += gross;
     discountTotal += discount;
     taxTotal += tax;

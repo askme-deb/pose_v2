@@ -46,6 +46,11 @@ const stateCodeOptions = [
   { value: '09', label: '09 - Uttar Pradesh' },
 ];
 
+const gstModes = [
+  { inclusive: true, title: 'Prices include GST (MRP)', detail: 'An item priced ₹20 sells for ₹20. The GST is worked out from inside the price.' },
+  { inclusive: false, title: 'GST is added on top', detail: 'An item priced ₹20 at 5% GST sells for ₹21.' },
+];
+
 const taxSlabOptions = [
   { value: '18', label: '18% GST (Standard Retail)' },
   { value: '12', label: '12% GST (Processed Foods)' },
@@ -222,11 +227,12 @@ export default function BusinessProfilePage() {
   }
 
   const receiptSubtotal = sampleReceiptItems.reduce((s, i) => s + i.amount, 0);
-  const receiptTax = useMemo(
-    () => Math.round(((receiptSubtotal * (profile?.defaultTaxSlab ?? 0)) / 100) * 100) / 100,
-    [receiptSubtotal, profile?.defaultTaxSlab],
-  );
-  const receiptTotal = Math.round((receiptSubtotal + receiptTax) * 100) / 100;
+  const receiptTax = useMemo(() => {
+    const rate = (profile?.defaultTaxSlab ?? 0) / 100;
+    const tax = profile?.pricesIncludeGst ? receiptSubtotal - receiptSubtotal / (1 + rate) : receiptSubtotal * rate;
+    return Math.round(tax * 100) / 100;
+  }, [receiptSubtotal, profile?.defaultTaxSlab, profile?.pricesIncludeGst]);
+  const receiptTotal = profile?.pricesIncludeGst ? receiptSubtotal : Math.round((receiptSubtotal + receiptTax) * 100) / 100;
   const qrDataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=upi://pay?pa=pospe@icici%26pn=ApexSupermarket%26am=${receiptTotal}`;
 
   if (loading || !profile) {
@@ -347,6 +353,29 @@ export default function BusinessProfilePage() {
             <Input label="PAN Account Number" required className="font-mono font-bold" value={profile.pan} onChange={(e) => setField('pan', e.target.value)} />
             <Select label="State GST Registration Code" options={stateCodeOptions} value={profile.stateCode} onChange={(e) => setField('stateCode', e.target.value)} />
           </div>
+          <fieldset>
+            <legend className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">GST on Selling Prices</legend>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {gstModes.map((m) => (
+                <label
+                  key={m.title}
+                  className={
+                    'flex gap-3 p-4 rounded-2xl border cursor-pointer transition ' +
+                    (profile.pricesIncludeGst === m.inclusive ? 'border-blue-500 bg-blue-500/5 ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-800 hover:border-slate-300')
+                  }
+                >
+                  <input type="radio" name="pricesIncludeGst" className="mt-0.5 accent-blue-600" checked={profile.pricesIncludeGst === m.inclusive} onChange={() => setField('pricesIncludeGst', m.inclusive)} />
+                  <span>
+                    <span className="block text-sm font-bold text-slate-900 dark:text-white">{m.title}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">{m.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-slate-400 mt-2">
+              Applies to new bills on every POS and phone once you save. Bills already made keep the GST they were billed with. Sync any offline bills before changing this.
+            </p>
+          </fieldset>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Select label="Default POS Tax Rate Slab" options={taxSlabOptions} value={String(profile.defaultTaxSlab)} onChange={(e) => setField('defaultTaxSlab', parseInt(e.target.value, 10))} />
             <Input label="Invoice Number Prefix Format" className="font-mono" value={profile.invoicePrefix} onChange={(e) => setField('invoicePrefix', e.target.value)} />
@@ -479,7 +508,9 @@ export default function BusinessProfilePage() {
                   <span>{formatINR(receiptSubtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>GST ({profile.defaultTaxSlab}%):</span>
+                  <span>
+                    GST ({profile.defaultTaxSlab}%{profile.pricesIncludeGst ? ', included' : ''}):
+                  </span>
                   <span>{formatINR(receiptTax)}</span>
                 </div>
                 <div className="flex justify-between font-black text-sm text-slate-900 dark:text-white">

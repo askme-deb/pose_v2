@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { requirePermission, HttpError, isFrontline } from '@pospe/permissions';
-import { prisma, ctxOf, type MobileCtx } from '../lib/prisma';
+import { prisma, ctxOf, pricesIncludeGst, type MobileCtx } from '../lib/prisma';
 import { buildView, cartLines, displayName, heldInclude, orderLines, recomputeHeld } from '../lib/orderView';
 import { dayEnd, dayStart, holdCode, idFromHoldCode, num, round2, titleCaseMethod, toNum } from '../lib/util';
 
@@ -55,7 +55,7 @@ router.post('/create-razorpay-order', canBill, async (req, res) => {
   const ctx = await ctxOf(req);
   const lines = await cartLines(ctx.userId, ctx.storeId);
   if (lines.length) {
-    const ceiling = buildView(lines, 0, 0, true).rounded_grand_total;
+    const ceiling = buildView(lines, await pricesIncludeGst(ctx.tenantId), 0, 0, true).rounded_grand_total;
     if (amount > ceiling + 1) throw new HttpError(400, 'Amount is higher than the cart total');
   }
 
@@ -187,7 +187,7 @@ router.post('/place-order', canBill, async (req, res) => {
   const cart = await cartLines(ctx.userId, ctx.storeId);
   if (!cart.length) throw new HttpError(400, 'Your cart is empty');
 
-  const view = buildView(cart, b.discount_amount ?? 0, b.complimentary_amount ?? 0, b.is_gst_same ?? true);
+  const view = buildView(cart, await pricesIncludeGst(ctx.tenantId), b.discount_amount ?? 0, b.complimentary_amount ?? 0, b.is_gst_same ?? true);
   await verifyRazorpay(b, view.rounded_grand_total);
 
   const key = `mobile-${ctx.userId}-${crypto.createHash('sha1').update(JSON.stringify([ctx.storeId, b.gateway_transaction_id ?? b.txnId ?? '', cart.map((l) => [l.id, l.quantity, l.discount]), b.discount_amount ?? 0, b.complimentary_amount ?? 0])).digest('hex').slice(0, 24)}`;
@@ -210,7 +210,7 @@ router.post('/complete-order', canBill, async (req, res) => {
   const discount = b.discount_amount ?? num(held.billDiscountAmount);
   const comp = b.complimentary_amount ?? num(held.complimentaryAmount);
   const lines = await orderLines(held.items);
-  await verifyRazorpay(b, buildView(lines, discount, comp, b.is_gst_same ?? held.isGstSame).rounded_grand_total);
+  await verifyRazorpay(b, buildView(lines, await pricesIncludeGst(ctx.tenantId), discount, comp, b.is_gst_same ?? held.isGstSame).rounded_grand_total);
 
   const merged = { ...b, is_gst_same: b.is_gst_same ?? held.isGstSame, contact_number: b.contact_number ?? held.customerPhone, seat_number: b.seat_number ?? (held.seatNo ? held.seatNo.split(',').map((s) => s.trim()) : undefined) };
   const invoice = await runCheckout(req, ctx, held.items.map((i) => ({ productId: i.productId, optionId: i.optionId, quantity: i.quantity, discountAmount: num(i.discountAmount) })), merged, discount, comp, `mobile-held-${held.id}`);
