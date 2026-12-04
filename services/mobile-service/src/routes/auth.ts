@@ -246,14 +246,24 @@ router.post('/add-pos-details', (req, res, next) => (managesCardMachine(req.auth
 
 router.get('/get-login-logs', requireAppMenu('userReport'), async (req, res) => {
   const { tenantId, storeId, userId } = await ctxOf(req);
+  const ownOnly = isFrontline(req.authUser);
   const logs = await prisma.loginLog.findMany({
     // Cashiers see their own sign-ins, not other staff's.
-    where: { tenantId, OR: [{ storeId }, { storeId: null }], ...(isFrontline(req.authUser) ? { userId } : {}) },
+    where: { tenantId, OR: [{ storeId }, { storeId: null }], ...(ownOnly ? { userId } : {}) },
     orderBy: { loginAt: 'desc' },
     take: 200,
   });
+  // Whose sign-in it was, for those who see everyone's.
+  const users = ownOnly ? [] : await prisma.user.findMany({ where: { tenantId, id: { in: [...new Set(logs.map((l) => l.userId))] } }, select: { id: true, name: true } });
+  const nameOf = new Map(users.map((u) => [u.id, u.name]));
   res.json({
-    data: logs.map((l) => ({ login_time: l.loginAt, logout_time: l.logoutAt, device_type: l.deviceType ?? '', model: l.model ?? '' })),
+    data: logs.map((l) => ({
+      login_time: l.loginAt,
+      logout_time: l.logoutAt,
+      device_type: l.deviceType ?? '',
+      model: l.model ?? '',
+      ...(ownOnly ? {} : { user_name: nameOf.get(l.userId) ?? 'Former staff' }),
+    })),
   });
 });
 
